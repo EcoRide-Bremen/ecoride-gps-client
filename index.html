@@ -290,7 +290,9 @@
       cursor: pointer;
       transition: border-color .15s, background .15s;
     }
-    .route-card:hover { background: var(--route-card-hover); border-color: var(--route-card-hover-border); }
+    .route-card:not(.locked):hover { background: var(--route-card-hover); border-color: var(--route-card-hover-border); }
+    .route-card.locked { cursor: default; }
+    .route-card.locked:not(.active):hover { background: var(--route-card-bg); border-color: transparent; }
     .route-card.active { border-color: #c7d92c; background: rgba(199,217,44,0.10); }
     .route-card-label { font-size: 13px; font-weight: 700; color: #c7d92c; margin-bottom: 4px; }
     .route-card-meta  { font-size: 12px; opacity: .65; }
@@ -393,19 +395,48 @@
     }
 
     .time-row-centered, .time-row-centered label { text-align: center; align-items: center; justify-content: center; }
+    .departure-datetime-fields {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 360px;
+    }
+    .departure-date-field,
+    .departure-time-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .departure-field-label {
+      font-size: 11px;
+      opacity: .58;
+      text-align: center;
+    }
     .time-input-wrap { display: flex; justify-content: center; align-items: center; width: 100%; }
     .time-input-wrap input {
       text-align: center;
-      max-width: 220px;
+      max-width: none;
       font-size: 18px;
       letter-spacing: .04em;
       font-weight: 700;
+    }
+    .time-input-wrap input[type="date"] {
+      font-size: 15px;
+      letter-spacing: 0;
     }
     .time-actions-note {
       text-align: center;
       font-size: 12px;
       opacity: .62;
       margin-top: 4px;
+    }
+    @media (max-width: 360px) {
+      .departure-datetime-fields {
+        grid-template-columns: 1fr;
+        max-width: 260px;
+      }
     }
     .map-overlay-icon {
       position: absolute;
@@ -567,8 +598,19 @@
             <p class="muted" style="margin:2px 0 8px;font-size:11px">💡 Bremen Hbf = 53.0832 / 8.8133</p>
             <div class="row time-row-centered">
               <label>Wann willst du losfahren?</label>
-              <div class="time-input-wrap">
-                <input id="abfahrtZeit" type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" autocomplete="off" />
+              <div class="departure-datetime-fields">
+                <div class="departure-date-field">
+                  <span class="departure-field-label">Datum</span>
+                  <div class="time-input-wrap">
+                    <input id="abfahrtDatum" type="date" autocomplete="off" />
+                  </div>
+                </div>
+                <div class="departure-time-field">
+                  <span class="departure-field-label">Startzeit</span>
+                  <div class="time-input-wrap">
+                    <input id="abfahrtZeit" type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" autocomplete="off" />
+                  </div>
+                </div>
               </div>
               <div class="time-actions-note">Digitale Zeitangabe, mittig und ruhig für den Fahrer-Flow</div>
             </div>
@@ -670,6 +712,10 @@
     let selectedRouteId = null;
     let availableRoutes = []; // [{ routeId, label, coords, distanceM, durationS }]
 
+    function isRouteSelectionLocked() {
+      return !!activeRideId || existingActiveRide?.status === 'angeboten' || existingActiveRide?.status === 'aktiv';
+    }
+
     function setSelectedRoute(routeId) { selectRoute(routeId); }
 
     function updateStartRideButton() {
@@ -731,14 +777,18 @@
       block.style.display = '';
       const validRouteIds = new Set(availableRoutes.map(r => r.routeId));
       if (selectedRouteId && !validRouteIds.has(selectedRouteId)) selectedRouteId = null;
+      const routeSelectionLocked = isRouteSelectionLocked();
       availableRoutes.forEach(route => {
         const card = document.createElement('div');
         const isActive = route.routeId === selectedRouteId;
         const isValid = Array.isArray(route.coords) && route.coords.length >= 2;
-        card.className = 'route-card' + (isActive ? ' active' : '') + (isValid ? '' : ' disabled');
+        card.className = 'route-card'
+          + (isActive ? ' active' : '')
+          + (isValid ? '' : ' disabled')
+          + (isValid && routeSelectionLocked && !isActive ? ' locked' : '');
         card.innerHTML = `<div class="route-card-label">${route.label}</div>`
           + `<div class="route-card-meta">📐 ${fmtDist(route.distanceM)} · ⏱ ${fmtDur(route.durationS)}</div>`;
-        if (isValid) card.onclick = () => setSelectedRoute(route.routeId);
+        if (isValid && !routeSelectionLocked) card.onclick = () => setSelectedRoute(route.routeId);
         container.appendChild(card);
       });
     }
@@ -836,18 +886,10 @@
       if (!map || !pos) return;
       const lngLat = [pos.coords.longitude, pos.coords.latitude];
       if (!driverMarker) {
-        const markerEl = document.createElement('div');
-        markerEl.style.width = '18px';
-        markerEl.style.height = '18px';
-        markerEl.style.borderRadius = '999px';
-        markerEl.style.background = '#22c55e';
-        markerEl.style.border = '3px solid rgba(11,15,20,0.92)';
-        markerEl.style.boxShadow = '0 0 0 4px rgba(34,197,94,0.22)';
-        markerEl.style.zIndex = '5';
-        driverMarker = new mapboxgl.Marker({ element: markerEl }).setLngLat(lngLat).addTo(map);
-      } else {
-        driverMarker.setLngLat(lngLat);
+        driverMarker = new mapboxgl.Marker({ color: '#DC2626' }).setLngLat(lngLat).addTo(map);
+        driverMarker.getElement().setAttribute('aria-label', 'Eigene Position');
       }
+      driverMarker.setLngLat(lngLat);
     }
 
     function clearDriverMarker() {
@@ -871,18 +913,10 @@
       }
       const lngLat = [zLng, zLat];
       if (!destinationMarker) {
-        const markerEl = document.createElement('div');
-        markerEl.style.width = '18px';
-        markerEl.style.height = '18px';
-        markerEl.style.borderRadius = '4px';
-        markerEl.style.transform = 'rotate(45deg)';
-        markerEl.style.background = '#f97316';
-        markerEl.style.border = '3px solid rgba(11,15,20,0.92)';
-        markerEl.style.boxShadow = '0 0 0 4px rgba(249,115,22,0.18)';
-        destinationMarker = new mapboxgl.Marker({ element: markerEl }).setLngLat(lngLat).addTo(map);
-      } else {
-        destinationMarker.setLngLat(lngLat);
+        destinationMarker = new mapboxgl.Marker({ color: '#16A34A' }).setLngLat(lngLat).addTo(map);
+        destinationMarker.getElement().setAttribute('aria-label', 'Ziel');
       }
+      destinationMarker.setLngLat(lngLat);
     }
 
     function clearDestinationMarker() {
@@ -1234,7 +1268,15 @@
     function resetRideForm() {
       el('driverId').value = '';
       clearDestinationTargetLocal();
+      const dateInput = el('abfahrtDatum');
+      if (dateInput) {
+        const today = formatLocalDateInputValue(new Date());
+        dateInput.value = today;
+        dateInput.min = today;
+        dateInput.dataset.validDepartureDate = today;
+      }
       el('abfahrtZeit').value = '';
+      el('abfahrtZeit').dataset.validDepartureTime = '';
       el('plaetze').value = '2';
       el('preis').value = '0.00';
       el('stTrackDriver').textContent = '–';
@@ -1451,24 +1493,133 @@
     });
 
     // ── RIDE START ────────────────────────────────────
+    function formatLocalDateInputValue(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDateInputValue(value) {
+      const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return null;
+      const y = Number(match[1]);
+      const m = Number(match[2]);
+      const d = Number(match[3]);
+      const date = new Date(y, m - 1, d);
+      if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+      date.setHours(0, 0, 0, 0);
+      return date;
+    }
+
+    function parseClockTime(value) {
+      const match = String(value || '').match(/^(\d{2}):(\d{2})$/);
+      if (!match) return null;
+      const h = Number(match[1]);
+      const m = Number(match[2]);
+      if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+      return { h, m };
+    }
+
+    function parseLocalDateTime(dateValue, timeValue) {
+      const date = parseLocalDateInputValue(dateValue);
+      const time = parseClockTime(timeValue);
+      if (!date || !time) return null;
+      const dt = new Date(date);
+      dt.setHours(time.h, time.m, 0, 0);
+      return dt;
+    }
+
+    function ensureDepartureDateInputDefault() {
+      const input = el('abfahrtDatum');
+      if (!input) return null;
+      const today = formatLocalDateInputValue(new Date());
+      input.min = today;
+      if (!input.value) input.value = today;
+      return input.value;
+    }
+
+    function validateDepartureDateTime(showMessage = true, requireComplete = false, now = new Date()) {
+      const dateInput = el('abfahrtDatum');
+      const timeInput = el('abfahrtZeit');
+      if (!timeInput) return true;
+
+      const today = formatLocalDateInputValue(now);
+      if (dateInput) {
+        dateInput.min = today;
+        if (!dateInput.value) dateInput.value = today;
+      }
+
+      const dateValue = dateInput?.value || today;
+      const timeValue = timeInput.value.trim();
+      const parsedDate = parseLocalDateInputValue(dateValue);
+      const todayDate = parseLocalDateInputValue(today);
+      if (!parsedDate || (todayDate && parsedDate.getTime() < todayDate.getTime())) {
+        if (dateInput) dateInput.value = dateInput.dataset.validDepartureDate || today;
+        if (showMessage) showHint('Bitte ein gültiges Datum und eine zukünftige Startzeit wählen.', true);
+        return false;
+      }
+      if (!timeValue && !requireComplete) {
+        if (dateInput) dateInput.dataset.validDepartureDate = dateValue;
+        timeInput.dataset.validDepartureTime = '';
+        return true;
+      }
+
+      const dateTime = parseLocalDateTime(dateValue, timeValue);
+      const nowMinute = new Date(now);
+      nowMinute.setSeconds(0, 0);
+      if (!dateTime || dateTime.getTime() < nowMinute.getTime()) {
+        if (dateInput) dateInput.value = dateInput.dataset.validDepartureDate || today;
+        timeInput.value = timeInput.dataset.validDepartureTime || '';
+        if (showMessage) showHint('Bitte ein gültiges Datum und eine zukünftige Startzeit wählen.', true);
+        return false;
+      }
+
+      if (dateInput) {
+        dateInput.value = formatLocalDateInputValue(dateTime);
+        dateInput.dataset.validDepartureDate = dateInput.value;
+      }
+      timeInput.value = `${String(dateTime.getHours()).padStart(2, '0')}:${String(dateTime.getMinutes()).padStart(2, '0')}`;
+      timeInput.dataset.validDepartureTime = timeInput.value;
+      return true;
+    }
+
+    function getDepartureDateTimeIso() {
+      const dateValue = el('abfahrtDatum')?.value || formatLocalDateInputValue(new Date());
+      const timeValue = el('abfahrtZeit').value.trim();
+      if (!timeValue) return null;
+      const dt = parseLocalDateTime(dateValue, timeValue);
+      if (!dt) throw new Error('Bitte ein gültiges Datum und eine gültige Uhrzeit eingeben.');
+      return dt.toISOString();
+    }
+
+    function getMinutesUntilClockTime(value, now = new Date()) {
+      const match = value.match(/^(\d{2}):(\d{2})$/);
+      if (!match) return null;
+      const h = Number(match[1]);
+      const m = Number(match[2]);
+      if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+
+      const base = new Date(now);
+      base.setSeconds(0, 0);
+      const target = new Date(base);
+      target.setHours(h, m, 0, 0);
+      const diffMin = Math.round((target.getTime() - base.getTime()) / 60_000);
+      if (diffMin < 0) return null;
+      return diffMin;
+    }
+
+    function commitDepartureTimeInput(showMessage = true) {
+      return validateDepartureDateTime(showMessage, false);
+    }
+
     function buildRidePayload(status) {
       const driverId = el('driverId').value.trim();
       const zLat = parseFloat(el('zielLat').value);
       const zLng = parseFloat(el('zielLng').value);
       const plaetze = parseInt(el('plaetze').value);
       const preis = parseFloat(el('preis').value);
-      const abfahrtZeitRaw = el('abfahrtZeit').value.trim();
-      let abfahrtZeit = null;
-      if (abfahrtZeitRaw) {
-        const match = abfahrtZeitRaw.match(/^(\d{2}):(\d{2})$/);
-        if (!match) throw new Error('Bitte Uhrzeit im Format HH:MM eingeben.');
-        const h = Number(match[1]);
-        const m = Number(match[2]);
-        if (h < 0 || h > 23 || m < 0 || m > 59) throw new Error('Bitte eine gültige Uhrzeit eingeben.');
-        const dt = new Date();
-        dt.setHours(h, m, 0, 0);
-        abfahrtZeit = dt.toISOString();
-      }
+      const abfahrtZeit = getDepartureDateTimeIso();
       if (!driverId) throw new Error('Driver ID fehlt.');
       if (isNaN(zLat)||isNaN(zLng)) throw new Error('Bitte Ziel-Koordinaten eingeben.');
       if (zLat<-90||zLat>90) throw new Error('Lat muss zwischen -90 und 90 liegen.');
@@ -1497,6 +1648,7 @@
     }
 
     async function ensureRideOffered() {
+      if (!validateDepartureDateTime(true, true)) throw new Error('Bitte ein gültiges Datum und eine zukünftige Startzeit wählen.');
       const ride = buildRidePayload('angeboten');
       if (!selectedRouteId) throw new Error('Bitte zuerst eine Route auswählen.');
       let result;
@@ -1508,6 +1660,8 @@
       if (result.error) throw result.error;
       activeRideId = result.data.id;
       existingActiveRide = { ...ride.payload, id: result.data.id, erstellt_am: result.data.erstellt_am };
+      renderRouteCards();
+      updateRouteLineStyles();
       renderExistingActiveRideHint();
       renderSheetSummary();
       updateStartRideButton();
@@ -1537,6 +1691,8 @@
 
       activeRideId = null;
       existingActiveRide = null;
+      renderRouteCards();
+      updateRouteLineStyles();
       renderExistingActiveRideHint();
       renderSheetSummary();
       updateStartRideButton();
@@ -1648,7 +1804,7 @@
         map.addLayer({
           id: lid, type: 'line', source: sid,
           layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': currentTheme === 'light' ? 'rgba(59, 130, 246, 0.78)' : 'rgba(96, 165, 250, 0.78)', 'line-width': 3, 'line-opacity': currentTheme === 'light' ? 0.88 : 0.82 }
+          paint: { 'line-color': '#4F46E5', 'line-width': 2.55, 'line-opacity': currentTheme === 'light' ? 0.88 : 0.82 }
         });
 
         // Unsichtbarer Hit-Layer für bessere Treffbarkeit auf Mobile
@@ -1683,21 +1839,29 @@
     // Nur Paint aktualisieren (kein Layer-Rebuild)
     function updateRouteLineStyles() {
       if (!map) return;
+      const activeColor = '#4F46E5';
+      const selectedSuggestionColor = '#4F46E5';
       availableRoutes.forEach(route => {
         const lid = 'route-line-' + route.routeId;
         if (!map.getLayer(lid)) return;
         const isActive   = route.routeId === selectedRouteId;
+        const isRouteChoiceSelection = isActive && !activeRideId;
         const noSelection = selectedRouteId === null;
-        const idleColor = currentTheme === 'light' ? 'rgba(59, 130, 246, 0.78)' : 'rgba(96, 165, 250, 0.78)';
-        const mutedColor = currentTheme === 'light' ? 'rgba(59, 130, 246, 0.56)' : 'rgba(96, 165, 250, 0.56)';
-        map.setPaintProperty(lid, 'line-color',   isActive ? '#c7d92c' : (noSelection ? idleColor : mutedColor));
-        map.setPaintProperty(lid, 'line-width',   isActive ? 5 : 3);
+        const idleColor = '#4F46E5';
+        const mutedColor = currentTheme === 'light' ? '#615AC7' : '#726AEA';
+        map.setPaintProperty(lid, 'line-color',   isActive ? (isRouteChoiceSelection ? selectedSuggestionColor : activeColor) : (noSelection ? idleColor : mutedColor));
+        map.setPaintProperty(lid, 'line-width',   isActive ? (isRouteChoiceSelection ? 2.55 : 2.925) : 2.55);
         map.setPaintProperty(lid, 'line-opacity', isActive ? 1 : (noSelection ? 0.88 : 0.68));
       });
     }
 
     // Einzige öffentliche Auswahl-Funktion
     async function selectRoute(routeId) {
+      if (isRouteSelectionLocked() && routeId !== selectedRouteId) {
+        renderRouteCards();
+        updateRouteLineStyles();
+        return;
+      }
       selectedRouteId = routeId;
       renderRouteCards();       // Bottom Sheet
       updateStartRideButton();  // Start-Button
@@ -1829,10 +1993,31 @@
       el(id).addEventListener('change', handleManualDestinationInput);
     });
     el('btnTargetClear')?.addEventListener('click', clearDestinationTarget);
+    const departureDateInput = el('abfahrtDatum');
+    if (departureDateInput) {
+      ensureDepartureDateInputDefault();
+      departureDateInput.dataset.validDepartureDate = departureDateInput.value;
+      departureDateInput.addEventListener('input', () => commitDepartureTimeInput(false));
+      departureDateInput.addEventListener('change', () => commitDepartureTimeInput(true));
+      departureDateInput.addEventListener('blur', () => commitDepartureTimeInput(true));
+    }
     el('abfahrtZeit').addEventListener('input', e => {
       const digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 4);
       if (digits.length <= 2) e.target.value = digits;
       else e.target.value = `${digits.slice(0,2)}:${digits.slice(2)}`;
+      if (/^\d{2}:\d{2}$/.test(e.target.value)) commitDepartureTimeInput(true);
+    });
+    el('abfahrtZeit').addEventListener('blur', e => {
+      if (!e.target.value.trim()) {
+        e.target.dataset.validDepartureTime = '';
+        return;
+      }
+      if (!/^\d{2}:\d{2}$/.test(e.target.value)) {
+        e.target.value = e.target.dataset.validDepartureTime || '';
+        showHint('Bitte ein gültiges Datum und eine zukünftige Startzeit wählen.', true);
+        return;
+      }
+      commitDepartureTimeInput(true);
     });
 
     // ── DRAG HANDLE: Snap-Points ──────────────────────
