@@ -2134,6 +2134,9 @@
 [data-own-countdown]{font-weight:700}.meeting-summary{font-size:.88em}.trip-protocol #tripPhase[hidden],#personalRideRequests[hidden]{display:none!important}
 .trip-status-strip{margin:8px 0 0;padding:8px 10px;border:1px solid currentColor;border-left-width:4px;border-radius:8px;font-size:13px;font-weight:700;line-height:1.38;overflow-wrap:anywhere}.trip-status-strip[hidden]{display:none!important}
 @media(max-width:599.98px){#personalRideCard>h2{font-size:1.25rem}}
+#personalRideCard .driver-ride-fare-field{display:grid;gap:2px;min-width:0}
+#personalRideCard :is(.driver-ride-time-label,.driver-ride-place-label){font-size:13px;font-weight:800;color:var(--fg);text-transform:none}
+#personalRideCard :is(.driver-ride-date-value,.driver-ride-time-value,.driver-ride-place-value,.driver-ride-fare-value){font-size:12px;font-weight:600;color:var(--text-muted)}
 #personalRideCard[data-planning-empty="true"]>#ecoCheckin,#personalRideCard[data-planning-empty="true"]>#tripProtocol,#personalRideCard[data-planning-empty="true"]>.trip-time-overview,#personalRideCard[data-planning-empty="true"] #personalRideSync{display:none!important}
 </style>
   <style id="targetDiagStyle">
@@ -2256,6 +2259,7 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
               <div class="driver-ride-route" aria-label="Fahrtuebersicht">
                 <div class="driver-ride-stop driver-ride-stop-start">
                   <div class="driver-ride-departure" aria-label="Abfahrtszeit">
+                    <span class="driver-ride-time-label">Abfahrt</span>
                     <span id="personalRideDepartureDate" class="driver-ride-date-value" hidden></span>
                     <span id="personalRideDeparture" class="driver-ride-time-value">Abfahrtszeit wählen</span>
                   </div>
@@ -2268,8 +2272,8 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
                     <span id="personalRideStart" class="driver-ride-place-value">Startpunkt wählen</span>
                   </div>
                   <div class="driver-ride-fare" aria-label="Plätze und Preis">
-                    <span id="personalRideSeats" class="driver-ride-fare-value">Plätze</span>
-                    <span id="personalRidePrice" class="driver-ride-fare-value">Preis pro Sitz</span>
+                    <div class="driver-ride-fare-field"><span class="driver-ride-time-label">Plätze</span><span id="personalRideSeats" class="driver-ride-fare-value">—</span></div>
+                    <div class="driver-ride-fare-field"><span class="driver-ride-time-label">Preis pro Sitz</span><span id="personalRidePrice" class="driver-ride-fare-value">—</span></div>
                   </div>
                 </div>
                 <div class="driver-ride-stop driver-ride-stop-target">
@@ -4378,17 +4382,17 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     }
 
     function formatCardSeats(value) {
-      if (value === null || value === undefined || String(value).trim() === '') return 'Plätze';
+      if (value === null || value === undefined || String(value).trim() === '') return '—';
       const seats = Number(value);
-      if (!Number.isFinite(seats) || seats < 0) return 'Plätze';
+      if (!Number.isFinite(seats) || seats < 0) return '—';
       const rounded = Math.round(seats);
       return `${rounded} ${rounded === 1 ? 'angebotener Platz' : 'angebotene Plätze'}`;
     }
 
     function formatCardEuro(value) {
-      if (value === null || value === undefined || String(value).trim() === '') return 'Preis pro Sitz';
+      if (value === null || value === undefined || String(value).trim() === '') return '—';
       const price = parseSeatPriceStrictValue(value, { allowHistoricalZero: true });
-      if (!Number.isFinite(price) || price < 1) return 'Preis pro Sitz';
+      if (!Number.isFinite(price) || price < 1) return '—';
       return `${price.toFixed(2).replace('.', ',')} € pro Sitz`;
     }
 
