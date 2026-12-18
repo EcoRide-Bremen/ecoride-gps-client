@@ -188,14 +188,20 @@
     .auth-v1-password-field input {
       padding-right: 58px;
     }
-    .auth-v1-password-toggle {
+    .auth-v1-form .auth-v1-password-toggle {
       position: absolute;
-      right: 3px;
-      top: 50%;
-      transform: translateY(-50%);
+      right: 1px;
+      top: 1px;
+      transform: none;
       width: 44px;
+      min-width: 44px;
+      max-width: 44px;
+      inline-size: 44px;
+      min-inline-size: 44px;
+      max-inline-size: 44px;
       height: 44px;
       min-height: 44px;
+      max-height: 44px;
       padding: 0;
       display: inline-grid;
       place-items: center;
@@ -205,6 +211,13 @@
       color: currentColor;
       cursor: pointer;
     }
+    .auth-v1-eye-icon {
+      width: 22px;
+      height: 22px;
+      pointer-events: none;
+    }
+    .auth-v1-eye-slash { display: none; }
+    .auth-v1-password-toggle.password-visible .auth-v1-eye-slash { display: inline; }
     .auth-v1-login-btn {
       border: 0;
       border-radius: 8px;
@@ -2189,7 +2202,13 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
         <input id="authV1Email" type="email" placeholder="E-Mail" autocomplete="username" />
         <div class="auth-v1-password-field">
           <input id="authV1Password" type="password" placeholder="Passwort" autocomplete="current-password" />
-          <button id="authV1PasswordToggle" class="auth-v1-password-toggle" type="button" aria-label="Passwort anzeigen" title="Passwort anzeigen" aria-pressed="false">◌</button>
+          <button id="authV1PasswordToggle" class="auth-v1-password-toggle" type="button" aria-label="Passwort anzeigen" title="Passwort anzeigen" aria-pressed="false">
+            <svg class="auth-v1-eye-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+              <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+              <circle cx="12" cy="12" r="2.7" fill="none" stroke="currentColor" stroke-width="1.8"></circle>
+              <path class="auth-v1-eye-slash" d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+            </svg>
+          </button>
         </div>
         <button id="authV1Login" class="auth-v1-login-btn" type="button">Anmelden</button>
       </div>
@@ -3825,7 +3844,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
         toggle.setAttribute('aria-label', label);
         toggle.setAttribute('title', label);
         toggle.setAttribute('aria-pressed', authV1PasswordVisible ? 'true' : 'false');
-        toggle.textContent = authV1PasswordVisible ? '◉' : '◌';
+        toggle.classList.toggle('password-visible', authV1PasswordVisible);
       }
     }
 
