@@ -2132,7 +2132,8 @@
 #paxOwnRideDetails{grid-template-columns:minmax(0,1fr)!important;gap:3px!important}#paxOwnRideDetails>.pax-main-time{font-size:1.05rem;font-weight:800;border:0;padding:2px 0 9px}#paxOwnRideDetails>.pax-main-time dt{display:inline;margin-right:10px}#paxOwnRideDetails>.pax-main-time dd{display:inline}#paxOwnRideDetails>.pax-route-stop{border-left:3px solid #64748b;padding:3px 0 3px 10px}#paxOwnRideDetails>.trip-pickup{border-color:#2563eb}#paxOwnRideDetails>.trip-target{border-color:#f97316}#paxOwnRideDetails>.pax-terms-row{display:flex;flex-wrap:wrap;gap:8px 20px;border-top:1px solid #64748b;margin-top:8px;padding-top:9px}.pax-terms-row>div[hidden]{display:none!important}.pax-terms-row dd{font-weight:800}.current-messages{list-style:none;padding:0!important;margin:8px 0}.current-messages li{padding:7px;border-radius:7px;background:rgba(128,128,128,.12);overflow-wrap:anywhere}.compact-relation-status{font-size:.85em}.trip-relation>.request-card{margin:6px 0}.trip-relation [hidden]{display:none!important}
 
 [data-own-countdown]{font-weight:700}.meeting-summary{font-size:.88em}.trip-protocol #tripPhase[hidden],#personalRideRequests[hidden]{display:none!important}
-.trip-status-strip{margin:8px 0 0;padding:8px 10px;border:1px solid currentColor;border-left-width:4px;border-radius:8px;font-size:13px;font-weight:700;line-height:1.38;overflow-wrap:anywhere}.trip-status-strip[hidden]{display:none!important}.trip-status-strip[data-tone="blue"]{color:#1d4ed8;background:rgba(37,99,235,.12)}.trip-status-strip[data-tone="green"]{color:#15803d;background:rgba(22,163,74,.12)}body:not(.theme-light) .trip-status-strip[data-tone="blue"]{color:#bfdbfe}body:not(.theme-light) .trip-status-strip[data-tone="green"]{color:#bbf7d0}
+.trip-status-strip{margin:8px 0 0;padding:8px 10px;border:1px solid currentColor;border-left-width:4px;border-radius:8px;font-size:13px;font-weight:700;line-height:1.38;overflow-wrap:anywhere}.trip-status-strip[hidden]{display:none!important}
+@media(max-width:599.98px){#personalRideCard>h2{font-size:1.25rem}}
 #personalRideCard[data-planning-empty="true"]>#ecoCheckin,#personalRideCard[data-planning-empty="true"]>#tripProtocol,#personalRideCard[data-planning-empty="true"]>.trip-time-overview,#personalRideCard[data-planning-empty="true"] #personalRideSync{display:none!important}
 </style>
   <style id="targetDiagStyle">
@@ -2661,31 +2662,7 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
   <!-- Lokale Keys: config.js wird nicht in Git eingecheckt -->
   <script src="config.js"></script>
 
-  <script>/* Trip status strip: presentation only. Reads the already accepted v3 relation rows and the existing read-health/clock gates; no read, threshold or priority is added.
-   Omitted on purpose: yellow (the v3 overview exposes no automatic delay and no authoritative driver-reported delay with duration/new time) and "near" (no authoritative proximity fact). */
-function tripStatusState(){
- if(TRIP_ROLE!=='driver'||!protocolCurrent(tripProtocol.key)||v3View.key!==tripProtocol.key||!protocolReadHealthy()||protocolServerNow()===null)return null;
- const ride=getCardConfirmedRide();
- if(!ride||ride.id!==activeRideId||ride.status!=='aktiv'||!isOwnRideStatusRow(ride,activeRideId,authUser?.id)||!hasConfirmedRideStatus('aktiv')||hasPendingRideEnd()||cancelRideContext?.pending)return null;
- const floor=v3View.floors.get(ride.id)||0,d=v3View.driver;
- if(!d||d.ride_id!==ride.id||d.ride_status!=='aktiv'||!Number.isSafeInteger(d.read_revision)||d.read_revision<floor)return null;
- const rows=protocolRows();
- if(rows.some(r=>r.ride_id!==ride.id||r.ride_status!=='aktiv'||r.role!=='driver'||r.read_revision!==d.read_revision||!v3Bound(tripProtocol.nodes.get(r.request_id))))return null;
- const taken=new Set(rows.filter(r=>r.request_status==='angenommen').map(r=>r.request_id));
- /* party_count (SQL) = accepted requests of the ride, the same unit as unique accepted request_ids here; the rows are capped at 100, so green needs both counts to agree. */
- const complete=taken.size>0&&rows.every(r=>r.party_count===taken.size);
- const done=complete&&rows.every(r=>r.request_status!=='angenommen'||(r.boarded===true&&r.boarding?.both===true&&r.boarding.driver_confirmed===true&&r.boarding.passenger_confirmed===true&&r.arrived===true));
- return done?['green','Alle Mitfahrer am Ziel – beidseitig bestätigt']:['blue','Fahrt läuft'];
-}
-function tripStatusStrip(){
- const el=document.getElementById('tripStatusStrip');if(!el)return;
- let s=null;try{s=tripStatusState();}catch(_){s=null;}
- if(el.hidden!==!s)el.hidden=!s;
- const tone=s?s[0]:'';if(el.dataset.tone!==tone){if(tone)el.dataset.tone=tone;else delete el.dataset.tone;}
- protocolText(el,s?s[1]:'');
-}
-function protocolPresentation(){
- tripStatusStrip();
+  <script>function protocolPresentation(){
  const box=document.getElementById('ecoCheckin');if(!box)return;
  for(const e of box.querySelectorAll('[data-eta-pickup]'))protocolText(e,e.textContent.replace(/^Bis Abholung:/,'Bis Treffpunkt:'));const fare=document.getElementById('personalRideSeats');if(fare?.textContent==='1 freie Plätze')protocolText(fare,'1 freier Platz');
  const rows=protocolRows(),own=TRIP_ROLE==='passenger'?rows.find(r=>r.role==='passenger'&&r.request_id===paxOwnRideModel()?.request?.id):null;
@@ -2892,7 +2869,7 @@ function protocolCountdown(iso,now=protocolServerNow(),pickup=false){const t=pro
 function protocolPhase(iso,now=protocolServerNow()){const t=protocolTime(iso);if(t===null||now===null||!Number.isFinite(now))return '';const d=t-now;return d<=0?'reached':d<=1800000?'30':d<=3600000?'60':'';}
 function protocolText(el,text){if(el&&el.textContent!==String(text))el.textContent=String(text);}
 function protocolRows(){if(!protocolCurrent(tripProtocol.key))return[];return tripProtocol.rows.filter(r=>{if(TRIP_ROLE==='driver')return r.role==='driver'&&r.ride_id===activeRideId;const q=getRequestForRide(r.ride_id),end=paxOwnRideView.ended,proof=end&&passengerRideEndProof(end.rideId);return r.role==='passenger'&&((q?.id===r.request_id&&q.mitfahrer_id===authUser?.id&&q.status===r.request_status)||(currentPaxOwnView(end)&&paxOwnRideView.planningAfterEnd!==end&&proof?.request===end.requestId&&end.requestId===r.request_id&&proof.status===r.ride_status));});}
-function protocolResetView(){if(tripProtocol.key===protocolContext())return;tripProtocol.key=protocolContext();tripProtocol.rows=[];tripProtocol.minimum.clear();tripProtocol.error='';protocolText(document.getElementById('tripPhase'),'');tripProtocol.eta.clear();tripProtocol.plan=null;tripProtocol.routeNeed=false;tripProtocol.routeCache=null;protocolClearDriverRoute();tripProtocol.mapSignature=null;for(const n of tripProtocol.nodes.values())n.previewMarker?.remove();tripProtocol.nodes.clear();document.getElementById('tripRelations')?.replaceChildren();tripProtocol.commandSlot?.controller.abort();tripProtocol.routeSlot?.controller.abort();tripStatusStrip();}
+function protocolResetView(){if(tripProtocol.key===protocolContext())return;tripProtocol.key=protocolContext();tripProtocol.rows=[];tripProtocol.minimum.clear();tripProtocol.error='';protocolText(document.getElementById('tripPhase'),'');tripProtocol.eta.clear();tripProtocol.plan=null;tripProtocol.routeNeed=false;tripProtocol.routeCache=null;protocolClearDriverRoute();tripProtocol.mapSignature=null;for(const n of tripProtocol.nodes.values())n.previewMarker?.remove();tripProtocol.nodes.clear();document.getElementById('tripRelations')?.replaceChildren();tripProtocol.commandSlot?.controller.abort();tripProtocol.routeSlot?.controller.abort();}
 function protocolAccepted(rows,key){
  if(!protocolCurrent(key)||!Array.isArray(rows))return false;protocolResetView();
  const known=TRIP_ROLE==='driver'?rideRequests.filter(q=>q.ride_id===activeRideId&&['offen','angenommen'].includes(q.status)):[...passengerRequestsByRide.values()].filter(q=>q.mitfahrer_id===authUser?.id&&['offen','angenommen'].includes(q.status)&&!passengerRideEndProof(q.ride_id));
