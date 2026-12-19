@@ -2122,7 +2122,7 @@
 
 #v3Initial{padding:10px 0}#v3Initial label{display:block;margin:8px 0}.trip-relation textarea{box-sizing:border-box;width:100%;min-height:4em}.trip-relation input,.trip-relation select,#v3Initial input,#v3Initial select{max-width:100%;box-sizing:border-box}
 
-.short-mode,#shortBooking.short-mode{background:#fbbf24!important;color:#1f2937!important;border:2px solid #92400e!important}.short-mode:disabled{opacity:.65}#shortBooking,#shortPublish{padding:10px 0}#shortBooking label,#shortPublish label{display:block;margin:8px 0}.short-summary{font-weight:600}
+.short-mode,#shortBooking.short-mode{background:#fbbf24!important;color:#1f2937!important;border:2px solid #92400e!important}.short-mode:disabled{opacity:.65}#shortBooking{padding:10px 0}#shortBooking label{display:block;margin:8px 0}.short-summary{font-weight:600}
 
 .short-proof{padding:10px;border-radius:8px}.short-proof label{display:block;margin:8px 0}.short-proof p{overflow-wrap:anywhere}
 @media(min-width:600px){#personalRideCard .driver-ride-route{grid-template-columns:minmax(62px,88px) 24px minmax(0,1fr) minmax(120px,180px)}}
@@ -2197,13 +2197,15 @@ body .guide-invalid{
   box-shadow:0 0 0 1px rgba(var(--guide-frame),.14)!important;
 }
 /* Borderless error targets: draw the stroke without changing layout or focus. */
-:is(.driver-brand-title,.route-cards,#shortPublish label,#btnRideOffer.btn-primary:not(.short-mode)).guide-invalid{position:relative}
-:is(.driver-brand-title,.route-cards,#shortPublish label,#btnRideOffer.btn-primary:not(.short-mode)).guide-invalid::after{
+:is(.driver-brand-title,.route-cards,#btnRideOffer.btn-primary).guide-invalid{position:relative}
+:is(.driver-brand-title,.route-cards,#btnRideOffer.btn-primary).guide-invalid::after{
   content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
   border:1px solid rgba(var(--guide-frame),var(--guide-alpha));
 }
-#shortPublish label.guide-invalid{--guide-alpha:1}
-body.theme-light #shortPublish label.guide-invalid{--guide-frame:135,12,24}
+#btnRideOffer { display:grid; grid-template-columns:minmax(0,1fr); align-content:center; text-align:center; }
+#btnRideOffer[hidden] { display:none !important; }
+#btnRideOffer small { font-size:.875em; font-weight:600; }
+#btnRideOffer small[hidden] { display:none; }
 #btnRideOffer.guide-invalid{--guide-frame:194,54,70;--guide-alpha:1}
 #btnRideOffer.btn-danger.guide-invalid{--guide-frame:255,241,241}
 body.theme-light #btnRideOffer.btn-danger.guide-invalid{--guide-frame:94,12,25}
@@ -2528,8 +2530,7 @@ body .guide-note{
 
           <div class="driver-start-option driver-ride-action">
             <div class="driver-start-option-title" style="text-align:left">Anbieten</div>
-<section id="shortPublish" aria-label="Buchungsart des Angebots"><button type="button" id="shortPublishCheck">Angebotsart prüfen</button><p id="shortPublishSummary" role="status" tabindex="-1">Vor einem neuen Angebot die serverseitige Buchungsart prüfen.</p><label><input type="checkbox" id="shortPublishConfirm" disabled>Diese Angebotsart bewusst bestätigen; bei Kurzfristangebot bestätige ich meine Fahrerbereitschaft</label></section>
-            <button id="btnRideOffer" class="btn-primary" type="button" disabled>Fahrt anbieten</button>
+            <button id="btnRideOffer" class="btn-primary" type="button" disabled><span>Fahrt anbieten</span><small hidden>Ich halte meine Fahrtzusage ein</small></button>
           </div>
 
           <!-- Vorhandene Anfrageanzeigen: Renderer und Zustandsklassen bleiben erhalten. -->
@@ -2862,7 +2863,7 @@ function buildPaxRideResult(hit,radius){const r=buildPaxRideResultBeforeShortR4(
 function shortInspectionTime(iso){const t=protocolTime(iso);return t===null?'nicht geprüft':new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'medium'}).format(t)+' (Berlin)';}
 
 // SHORT R3 view/operation metadata only. Canonical requests/rides and existing transport slots remain authoritative.
-const shortUi={selection:null,pending:null,driverQuote:null,error:'',nodes:new Map()};
+const shortUi={selection:null,pending:null,error:'',nodes:new Map()};
 function shortError(code){const e=Error(code);e.requestCode='SHORT';return e;}
 function shortMessage(e){const t=String(e?.message||e||'');if(e?.requestCode==='INITIAL_MEETING'||e?.requestCode==='COMMON_START'||e?.requestCode==='INITIAL_TIME')return e.message;if(Object.hasOwn(shortReasonCodes,t))return shortReason(t);return /SOURCE|verification|fetch|Functions|FOOT|GPS|location|Position/i.test(t)?'Erreichbarkeit derzeit nicht prüfbar. Einmaligen Standort und Prüfung bewusst aktualisieren; keine Anfrage automatisch wiederholt.':/TIME|EXPIRED|WINDOW/i.test(t)?'Dieser Zeitpunkt/Modus ist nicht mehr anfragbar. Bitte bewusst neu auswählen.':/PRICE|CONTRACT|VERSION|MODE/i.test(t)?'Auswahl oder Buchungsart geändert. Bitte neu prüfen und bestätigen.':/BUSY/.test(t)?'Ein Vorgang läuft noch. Bitte dessen Abgleich abwarten.':/CONFIRM/.test(t)?'Buchungsart, vollständigen Preis und Treffdaten ausdrücklich bestätigen.':/TARGET/.test(t)?'Eigenes Ziel zuerst bestätigen. Das Fahrerziel wird nicht übernommen.':'Prüfung/Anfrage nicht bestätigt. Bitte eigenen Status prüfen; keine automatische Wiederholung.';}
 function shortKey(ride){return JSON.stringify([protocolContext(),ride,TRIP_ROLE==='passenger'?v3InitialKey():null,TRIP_ROLE==='passenger'?[paxTargetLng,paxTargetLat]:null]);}
@@ -2891,42 +2892,190 @@ async function shortDecision(requestId,nextStatus){const row=protocolRows().find
 function shortDriverRequestUi(){if(TRIP_ROLE!=='driver')return;for(const n of tripProtocol.nodes.values()){const r=n.row,open=r.short?.intent&&r.request_status==='offen'&&['angeboten','aktiv'].includes(r.ride_status);if(!n.shortProofBox&&open){n.shortProofBox=document.createElement('section');n.shortProofBox.className='short-mode short-proof';n.shortProofBox.setAttribute('aria-label','Geprüfte Kurzfristannahme');n.shortPreviewText=document.createElement('p');n.shortPreviewText.setAttribute('aria-live','off');n.shortPreviewStatus=document.createElement('p');n.shortPreviewStatus.setAttribute('role','status');n.shortVerify=document.createElement('button');n.shortVerify.type='button';n.shortVerify.textContent='Erreichbarkeit vor Annahme prüfen';n.shortVerify.onclick=()=>{if(v3Bound(n)&&!n.shortVerify.disabled)void shortDriverCheck(n);};const label=document.createElement('label');n.shortConfirm=document.createElement('input');n.shortConfirm.type='checkbox';label.append(n.shortConfirm,document.createTextNode(' Diese angezeigten geprüften Treffdaten, eigenes Mitfahrerziel, angezeigte Sitze und den Gesamtpreis bestätigen.'));n.shortConfirm.addEventListener('change',()=>{if(!v3Bound(n)||!shortDriverReady(n)||n.shortConfirm.disabled){n.shortConfirm.checked=false;return;}n.shortConfirm.dataset.proof=n.shortDisplay.signature;shortDriverRequestUi();});n.shortProofBox.append(n.shortVerify,n.shortPreviewText,label,n.shortPreviewStatus);n.root.insertBefore(n.shortProofBox,n.message);}if(!n.shortProofBox)continue;n.shortProofBox.hidden=!open;if(!open){shortDriverReset(n);continue;}if(n.shortDisplay&&!shortDriverBound(n,n.shortDisplay)){shortDriverReset(n);protocolText(n.shortPreviewStatus,'Zuordnung/Angaben geändert – erneut prüfen und bestätigen.');}const ready=shortDriverReady(n),p=n.shortDisplay?.preview,busy=!!shortUi.pending||!!v3View.pending||!!tripProtocol.commandSlot;if(!ready)n.shortConfirm.checked=false;n.shortConfirm.disabled=!ready||busy;n.shortVerify.disabled=busy||!v3Bound(n);const s=r.short.snapshot||{},details=s.details||{},kind=s.kind==='common_start'?'Gemeinsamer Startpunkt':s.kind==='route_meeting'?'Treffpunkt entlang der Route':'Gewählter Treffpunkt',price=typeof s.price==='number'&&Number.isFinite(s.price)?(s.price*s.seats).toFixed(2)+' €':'nicht verfügbar';const terms=kind+' · '+protocolSafe(details.pickup_label,'Auf Karte gewählter Treffpunkt')+' · Trefftermin '+protocolBerlin(s.meeting)+' · eigenes Mitfahrerziel: '+protocolSafe(details.target_label,'Gespeichertes eigenes Mitfahrerziel (Kartenpunkt)')+' · '+s.seats+' Sitze · Gesamtpreis '+price;protocolText(n.shortPreviewText,terms+' · '+(ready?shortPreviewText(p):shortPreviewProblem(p)));if(p&&!ready&&!busy)protocolText(n.shortPreviewStatus,shortPreviewProblem(p));}
  for(const b of document.querySelectorAll('button[data-short-request]')){const n=tripProtocol.nodes.get(b.dataset.shortRequest);b.disabled=!n||!shortDriverReady(n)||!n.shortConfirm.checked||n.shortConfirm.dataset.proof!==n.shortDisplay?.signature||!!shortUi.pending||!!v3View.pending||!!tripProtocol.commandSlot;}}
 function shortReason(reason){return ({SHORT_TIME_EXPIRED:'Zeitfenster für diese Anfrage abgelaufen.',WALK_UNREACHABLE:'Treffpunkt zu Fuß nicht mehr rechtzeitig erreichbar.',DRIVER_UNREACHABLE:'Fahrer erreicht diesen Termin nicht rechtzeitig.',CONTRACT_CHANGED:'Gebundene Auswahl geändert; neue Auswahl erforderlich.',MODE_CHANGED:'Buchungsart geändert; neue Auswahl erforderlich.',REGULAR_MODE_EXPIRED:'Reguläres Erstbuchungsfenster abgelaufen; bitte neu auswählen.',SHORT_WITHDRAWN:'Anfrage bewusst zurückgenommen.',DECLINED:'Anfrage abgelehnt.'})[reason]||'Anfrage beendet.';}
-function shortInstallBeforeShortR4(){if(TRIP_ROLE==='passenger'){document.getElementById('shortBookingConfirm')?.addEventListener('change',e=>{const s=shortUi.selection&&shortSelection(shortUi.selection.ride);if(s&&!e.currentTarget.disabled)s.confirmed=e.currentTarget.checked;});document.getElementById('shortBookingRefresh')?.addEventListener('click',()=>{const s=shortUi.selection&&shortSelection(shortUi.selection.ride),result=s&&paxRideResults.find(r=>String(r.rideId)===s.ride);if(result)void shortCheck(result);});}else document.getElementById('shortPublishCheck')?.addEventListener('click',()=>void shortPublishCheck());}
-function shortInstall(){shortInstallBeforeShortR4();const c=document.getElementById('shortBookingConfirm');if(c&&!c.dataset.shortR4){c.dataset.shortR4='true';c.addEventListener('change',()=>shortPaint());}if(TRIP_ROLE==='driver'){const section=document.getElementById('rideSection');if(section&&!section.dataset.publishUi){section.dataset.publishUi='true';document.getElementById('shortPublishConfirm')?.addEventListener('change',()=>{shortPublishPaint();syncDriverRequired();});const ids=new Set(['startLat','startLng','zielLat','zielLng','plaetze','preis','abfahrtDatum','abfahrtZeit']);for(const t of ['input','change'])document.getElementById('sheet-content')?.addEventListener(t,e=>{if(ids.has(e.target?.id)){shortUi.publishRevision=(shortUi.publishRevision||0)+1;shortUi.driverQuote=null;shortUi.publishError='';document.getElementById('shortPublishConfirm').checked=false;shortPublishPaint();}},true);}}}
-function shortPublishKey(){const r=buildRidePayload('angeboten'),route=availableRoutes.find(r=>r.routeId===selectedRouteId);return JSON.stringify([protocolContext(),r.payload,selectedRouteId,route?.distanceM,route?.roadDistanceVerified]);}
-function shortPublishCurrent(){const q=shortUi.driverQuote;try{return !!q&&q.client===sb&&protocolCurrent(q.context)&&!activeRideId&&!authV1Checking&&q.revision===shortUi.publishRevision&&q.key===shortPublishKey()&&['regular','short'].includes(q.quote?.mode)&&q.quote.quote_only===true;}catch(_){return false;}}
-function shortPublishFocus(){const section=document.getElementById('shortPublish'),c=document.getElementById('shortPublishConfirm'),summary=document.getElementById('shortPublishSummary');if(!section||section.hidden)return;section.scrollIntoView({block:'center'});(c&&!c.disabled?c:summary)?.focus({preventScroll:true});}
-async function shortPublishCheck(){
- if(TRIP_ROLE!=='driver'||shortUi.pending||tripProtocol.commandSlot||activeRideId)return;
- if(!canAttemptRideAction('offer') || attemptDriverRequired('offer','quote'))return;
- shortPublishPaint();const o={context:protocolContext(),client:sb,revision:shortUi.publishRevision,key:null};
- clearDriverError('quote');clearDriverError('offer');
- shortUi.driverQuote=null;shortUi.publishError='';shortUi.pending=o;shortPublishPaint();
- try{const issues=collectActionPrerequisites('offer');if(issues.length){shortUi.publishError=prerequisiteText(issues);return;}o.key=shortPublishKey();const r=buildRidePayload('angeboten'),q=await shortRpc('ecoride_publish_quote_v2',{p_at:r.abfahrtZeit},o.context);
- if(o.client!==sb||!protocolCurrent(o.context)||o.revision!==shortUi.publishRevision||o.key!==shortPublishKey()||activeRideId)return;
- if(!['short','regular'].includes(q?.mode)||q.quote_only!==true)throw shortError('UNCONFIRMED');
- shortUi.driverQuote={...o,quote:q};
- }catch(e){if(o.client===sb&&protocolCurrent(o.context)&&o.revision===shortUi.publishRevision){
-   driverFieldError('quote',el('shortPublishCheck'),'Angebotsart konnte nicht geprüft werden. Bitte erneut versuchen.',true);
- }}
- finally{if(shortUi.pending===o)shortUi.pending=null;shortPublishPaint();if(o.client===sb&&protocolCurrent(o.context)&&o.revision===shortUi.publishRevision&&shortPublishCurrent()&&!document.hidden)shortPublishFocus();}
+function shortInstallBeforeShortR4(){if(TRIP_ROLE==='passenger'){document.getElementById('shortBookingConfirm')?.addEventListener('change',e=>{const s=shortUi.selection&&shortSelection(shortUi.selection.ride);if(s&&!e.currentTarget.disabled)s.confirmed=e.currentTarget.checked;});document.getElementById('shortBookingRefresh')?.addEventListener('click',()=>{const s=shortUi.selection&&shortSelection(shortUi.selection.ride),result=s&&paxRideResults.find(r=>String(r.rideId)===s.ride);if(result)void shortCheck(result);});} }
+function shortInstall(){
+  shortInstallBeforeShortR4();
+  const c=document.getElementById('shortBookingConfirm');
+  if(c&&!c.dataset.shortR4){c.dataset.shortR4='true';c.addEventListener('change',()=>shortPaint());}
+  if(TRIP_ROLE!=='driver') return;
+  const inputs = new Set(['startLat','startLng','zielLat','zielLng','plaetze','preis','abfahrtDatum','abfahrtZeit']);
+  for (const type of ['input','change']) el('sheet-content').addEventListener(type, event => {
+    if (inputs.has(event.target.id)) resetOfferPreview();
+  }, true);
+  for (const type of ['pageshow','pagehide','online','offline']) window.addEventListener(type, resetOfferPreview);
+  document.addEventListener('visibilitychange', resetOfferPreview);
+  document.addEventListener('resume', resetOfferPreview);
+  installOfferGesture(el('btnRideOffer'));
+  paintOfferAction();
 }
-async function shortPublishRpc(args){if(shortUi.pending||tripProtocol.commandSlot)throw shortError('BUSY');if(args.p_existing_ride_id)return sb.rpc('ecoride_publish_ride_v1',args);shortPublishPaint();const q=shortUi.driverQuote;if(!shortPublishCurrent()||!document.getElementById('shortPublishConfirm')?.checked)throw shortError('Buchungsart zuerst prüfen und ausdrücklich bestätigen.');if(q.quote.mode==='regular')return sb.rpc('ecoride_publish_ride_v1',args);return sb.rpc('ecoride_short_publish_v1',{p_start:[args.p_start_lng,args.p_start_lat],p_target:[args.p_ziel_lng,args.p_ziel_lat],p_route:args.p_route_punkte,p_seats:args.p_plaetze,p_price:args.p_preis,p_at:args.p_departure_time,p_key:args.p_operation_key,p_confirm_mode:'short'});}
+
+// A quote is read-only. Never use the command slot or carry a gesture across a new quote.
+const offerView = {
+  draft:null, quote:null, failed:false, revision:0, request:null, timer:null,
+  meaning:null, generation:0, unlock:0, cooldown:null, press:null
+};
+function offerDraftKey(ride,route) {
+  return JSON.stringify([protocolContext(),ride.payload,selectedRouteId,route.distanceM,route.roadDistanceVerified]);
+}
+function readOfferDraft() {
+  if (activeRideId || authV1Checking || !authUser?.id || !sb || appState!=='tracking' ||
+      document.hidden || !navigator.onLine || routePreviewPending || !selectedRouteId ||
+      !canAttemptRideAction('offer') || collectActionPrerequisites('offer').length) return null;
+  try {
+    const ride=buildRidePayload('angeboten');
+    const route=availableRoutes.find(r=>r.routeId===selectedRouteId);
+    if (!route || !Array.isArray(route.coords) || route.coords.length<2 || !ride.abfahrtZeit) return null;
+    const context=protocolContext();
+    const key=offerDraftKey(ride,route);
+    return {key,context,client:sb,at:ride.abfahrtZeit,road:route.roadDistanceVerified===true &&
+      Number.isFinite(route.distanceM) && route.distanceM>=0};
+  } catch (_) { return null; }
+}
+function invalidateOfferQuote() {
+  clearTimeout(offerView.timer);
+  offerView.request?.abort();
+  offerView.request=null;
+  offerView.revision++;
+  offerView.quote=null;
+  offerView.failed=false;
+  offerView.draft=null;
+}
+function resetOfferPreview() {
+  invalidateOfferQuote();
+  paintOfferAction();
+}
+function sameOfferDraft(draft) {
+  return draft && draft===offerView.draft && sb===draft.client &&
+    protocolCurrent(draft.context) && readOfferDraft()?.key===draft.key;
+}
+function quoteFresh(q) {
+  return q && q===offerView.quote && q.draft===offerView.draft &&
+    performance.now()<q.until && Date.now()<q.wallUntil;
+}
+async function fetchOfferQuote(draft) {
+  if (!sameOfferDraft(draft)) return;
+  const controller=new AbortController();
+  offerView.request=controller;
+  const start=performance.now(), wall=Date.now();
+  let deadline;
+  try {
+    const result=await Promise.race([
+      draft.client.rpc('ecoride_publish_quote_v2',{p_at:draft.at}).abortSignal(controller.signal),
+      new Promise((_,reject)=>{deadline=setTimeout(()=>{controller.abort();reject(Error('timeout'));},15000);})
+    ]);
+    if (controller!==offerView.request || !sameOfferDraft(draft)) return;
+    const q=result?.data;
+    const departure=Date.parse(q?.departure), server=Date.parse(q?.server_at);
+    const remaining=departure-server;
+    if (result?.error || q?.quote_only!==true || q.eligible!==false ||
+        typeof q.departure!=='string' || typeof q.server_at!=='string' ||
+        !/(Z|[+-]\d\d:\d\d)$/.test(q.server_at) || !/(Z|[+-]\d\d:\d\d)$/.test(q.departure) ||
+        departure!==Date.parse(draft.at) || !(remaining>0) ||
+        q.mode!==(remaining>=1800000?'regular':'short')) throw Error('quote');
+    // Charge the full round-trip against the server's interval. Never classify by the device clock.
+    const ttl=remaining-(q.mode==='regular'?1800000:0);
+    const until=start+ttl, wallUntil=wall+ttl;
+    const left=Math.min(until-performance.now(),wallUntil-Date.now());
+    if (left>0) offerView.quote={draft,mode:q.mode,until,wallUntil};
+    offerView.timer=setTimeout(resetOfferPreview, Math.min(2147483000,Math.max(250,left+1)));
+  } catch (_) {
+    if (controller===offerView.request && sameOfferDraft(draft)) offerView.failed=true;
+  } finally {
+    clearTimeout(deadline);
+    if (controller===offerView.request) {
+      offerView.request=null;
+      paintOfferAction();
+    }
+  }
+}
+
+function paintOfferAction() {
+  const b=el('btnRideOffer');
+  if (!b || b.dataset.hintActionBusy) return;
+  const cancel=hasConfirmedRideStatus('angeboten');
+  const uncertain=!activeRideId && pendingOfferKey();
+  const draft=uncertain ? null : readOfferDraft();
+  if (draft?.key!==offerView.draft?.key || draft?.client!==offerView.draft?.client ||
+      (offerView.quote && !quoteFresh(offerView.quote))) {
+    invalidateOfferQuote();
+    clearDriverError('offer');
+    if (draft) {
+      offerView.draft=draft;
+      offerView.timer=setTimeout(()=>fetchOfferQuote(draft),250);
+    }
+  }
+  const q=offerView.quote;
+  const mode=cancel?'cancel':uncertain?'verify':q?.mode || (draft?'waiting':'draft');
+  const meaning=JSON.stringify([protocolContext(),mode]);
+  const label=cancel?'Fahrt stornieren':uncertain?'Angebotsstatus prüfen':'Fahrt anbieten';
+  if (meaning!==offerView.meaning) {
+    // 650 ms covers a second tap on the same spot after reclassification or offer ↔ cancellation.
+    if (offerView.meaning!==null) offerView.unlock=performance.now()+650;
+    offerView.meaning=meaning;
+    offerView.generation++;
+    clearTimeout(offerView.cooldown);
+    offerView.cooldown=setTimeout(paintOfferAction,660);
+  }
+  if (b.firstElementChild.textContent!==label) b.firstElementChild.textContent=label;
+  const note=b.lastElementChild;
+  if (note.hidden!==(mode!=='short')) note.hidden=mode!=='short';
+  b.disabled=!canAttemptRideAction('offer') || performance.now()<offerView.unlock ||
+    (mode==='waiting' && !offerView.failed);
+}
+
+function offerSnapshot() {
+  const b=el('btnRideOffer');
+  if (b.disabled || document.hidden || b.hidden || b.dataset.hintActionBusy) return null;
+  return {generation:offerView.generation,revision:offerView.revision,quote:offerView.quote,
+    context:protocolContext(),client:sb,cancel:hasConfirmedRideStatus('angeboten'),
+    verify:!activeRideId && pendingOfferKey()};
+}
+function installOfferGesture(b) {
+  function arm(kind) {
+    // Snapshot what was painted BEFORE checking for any newly changed conditions.
+    const snapshot=offerSnapshot();
+    paintOfferAction();
+    offerView.press={kind,snapshot};
+  }
+  b.addEventListener('pointerdown', e=>{
+    if (e.isTrusted && e.button===0 && e.isPrimary) arm(e.pointerId);
+  });
+  b.addEventListener('pointercancel',()=>{offerView.press=null;});
+  b.addEventListener('blur',()=>{offerView.press=null;});
+  b.addEventListener('keydown',e=>{
+    if (!e.isTrusted || !['Enter',' '].includes(e.key)) return;
+    e.preventDefault();
+    if (!e.repeat) arm(e.key);
+  });
+  function release(kind) {
+    const press=offerView.press;
+    offerView.press=null;
+    const intent=press?.snapshot;
+    paintOfferAction();
+    if (!intent || press.kind!==kind || !offerSnapshot() ||
+        intent.client!==sb || !protocolCurrent(intent.context) ||
+        intent.generation!==offerView.generation || intent.revision!==offerView.revision ||
+        intent.quote!==offerView.quote || intent.cancel!==hasConfirmedRideStatus('angeboten') ||
+        intent.verify!==(!activeRideId && pendingOfferKey())) return;
+    void offerRide(intent);
+  }
+  b.addEventListener('keyup',e=>{
+    if (!e.isTrusted || !['Enter',' '].includes(e.key)) return;
+    e.preventDefault();
+    release(e.key);
+  });
+  b.addEventListener('click',e=>{
+    if (!e.isTrusted) return;
+    if (e.detail===0 && !offerView.press) arm('accessible');
+    release(e.detail===0?'accessible':offerView.press?.kind);
+  });
+}
+
 document.addEventListener('DOMContentLoaded',shortInstall);
 const shortReasonCodes=Object.freeze({SHORT_TIME_EXPIRED:true,WALK_UNREACHABLE:true,DRIVER_UNREACHABLE:true,CONTRACT_CHANGED:true,MODE_CHANGED:true,REGULAR_MODE_EXPIRED:true,SHORT_WITHDRAWN:true,DECLINED:true});
 function shortTerminalProof(row,key){const p=row?.request_terminal_proof,m=row?.meeting;if(TRIP_ROLE!=='passenger'||!protocolCurrent(key)||row?.role!=='passenger'||!p||p.scope!=='request'||p.closed!==true||p.ride_terminal!==false||!['angeboten','aktiv'].includes(row.ride_status)||!['abgelaufen','abgelehnt'].includes(row.request_status)||p.request_status!==row.request_status||p.request_id!==row.request_id||p.ride_id!==row.ride_id||p.passenger_id!==authUser?.id||!Object.hasOwn(shortReasonCodes,p.reason)||m?.version!==p.agreement_version||m.agreed!==false||m.checked_at!=null||row.short?.accepted_at!=null||Number(p.read_revision)!==Number(row.read_revision)||!Number.isSafeInteger(Number(p.read_revision))||Number(p.read_revision)<(v3View.floors.get(row.ride_id)||0))return false;return true;}
 
-function shortPublishPaint(){
- if(TRIP_ROLE!=='driver')return;const section=document.getElementById('shortPublish');if(!section)return;const c=document.getElementById('shortPublishConfirm'),check=document.getElementById('shortPublishCheck'),summary=document.getElementById('shortPublishSummary');
- const own=!!authUser?.id&&!authV1Checking&&!activeRideId;section.hidden=!own;
- let key=null;try{if(own)key=shortPublishKey();}catch(_){}
- if(shortUi.publishInputKey!==key){clearDriverError('quote');clearDriverError('offer');shortUi.publishInputKey=key;shortUi.publishRevision=(shortUi.publishRevision||0)+1;shortUi.driverQuote=null;shortUi.publishError='';c.checked=false;}
- if(!own){shortUi.driverQuote=null;c.checked=false;c.disabled=true;clearDriverError('quote');if(!authUser?.id || !hasConfirmedRideStatus('angeboten'))clearDriverError('offer');clearDriverError('past');return;}
- const current=shortPublishCurrent(),busy=!!shortUi.pending||!!tripProtocol.commandSlot,q=shortUi.driverQuote;
- if(!current){shortUi.driverQuote=null;c.checked=false;}c.disabled=!current||busy;check.disabled=busy;check.textContent=busy?'Angebotsart wird geprüft…':current?'Angebotsart erneut prüfen':'Angebotsart prüfen';
- protocolText(summary,shortUi.publishError||(busy?'Angebotsart wird geprüft – noch nicht veröffentlicht.':current?(q.quote.mode==='short'?'Kurzfristiges Angebot: Fahrerbereitschaft bewusst bestätigen. Veröffentlichen ist kein Fahrtstart.':'Reguläres Angebot: Fahrer-Check-in separat erforderlich. Bitte die Angebotsart bestätigen und danach Fahrt anbieten.'):'Vor einem neuen Angebot die serverseitige Angebotsart prüfen.'));
- const b=document.getElementById('btnRideOffer');if(b&&!b.dataset.hintActionBusy){b.textContent=current?(c.checked?(q.quote.mode==='short'?'Kurzfristiges Angebot veröffentlichen':'Fahrt anbieten'):'Fahrt anbieten – Angebotsart bestätigen'):'Fahrt anbieten – Angebotsart prüfen';b.classList.toggle('short-mode',current&&q.quote.mode==='short');}
-}
+
 
 
 const v3View={key:null,driver:null,floors:new Map(),pending:null,selection:null,sequence:0,error:''};
@@ -3550,7 +3699,6 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       if (!driverRequired.size) return;
       if (!authUser?.id || activeRideId || appState === 'ride') return clearDriverRequired();
       const missing = new Set(collectActionPrerequisites(driverRequiredAction).map(item => item.key));
-      if (driverRequired.has('confirm') && shortPublishCurrent() && !el('shortPublishConfirm').checked) missing.add('confirm');
       for (const key of driverRequired.keys()) {
         if (!missing.has(key)) clearDriverRequired(key);
       }
@@ -3573,9 +3721,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
         price: el('preis').closest('.seat-price-input-wrap'),
         route: availableRoutes.length && el('routeCardsBlock').style.display !== 'none'
           ? el('route-cards') : el('btnRoutePreview'),
-        confirm: el('shortPublishConfirm').parentElement
       };
-      if (cursor === 'offer' && !issues.length && shortPublishCurrent() && !el('shortPublishConfirm').checked) missing.add('confirm');
       driverRequiredAction = action;
       for (const [key, node] of driverRequired) {
         if (!missing.has(key) || fields[key] !== node) clearDriverRequired(key);
@@ -4471,7 +4617,6 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       if (el('btnRideStop')) el('btnRideStop').disabled = !canAttemptRideAction('ride-end');
       if (offerBtn) {
         offerBtn.disabled = !canAttemptRideAction('offer');
-        if (!offerBtn.dataset.hintActionBusy) offerBtn.textContent = hasOfferedRide ? 'Fahrt stornieren' : 'Fahrt anbieten';
         offerBtn.classList.toggle('btn-primary', !hasOfferedRide);
         offerBtn.classList.toggle('btn-danger', hasOfferedRide);
       }
@@ -4485,7 +4630,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       syncActionHint();
       syncAutomaticRideTracking();
     }
-function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPublishPaint();syncDriverRequired();}
+function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOfferAction();syncDriverRequired();}
 
     // ── APP STATE MACHINE ─────────────────────────────
     function setState(newState) {
@@ -7461,7 +7606,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       updateStartRideButton();
       try {
         const query = sb.from('rides')
-          .select('id, driver_id, driver_user_id, status, erstellt_am, ziel_lat, ziel_lng, plaetze, preis, route_punkte, start_lat, start_lng, departure_time')
+          .select('id, driver_id, driver_user_id, status, erstellt_am, ziel_lat, ziel_lng, plaetze, preis, route_punkte, start_lat, start_lng, departure_time, auth_operation_key')
           .eq('driver_id', driverId)
           .in('status', ['angeboten', 'aktiv'])
           .order('erstellt_am', { ascending: false })
@@ -7506,6 +7651,8 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         const difference = preserveLivePlanning ? driverPlanningDifference(data) : '';
         existingActiveRide = data || null;
         activeRideId = data ? data.id : null;
+        if (data?.auth_operation_key && data.auth_operation_key===pendingOfferKey())
+          forgetPendingOffer(context.guard.userId,data.auth_operation_key);
         syncRideTrackingRecoveryBinding();
         clearStaleRideTracking();
         if (data) {
@@ -8085,7 +8232,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       routePreviewPending = true;
       availableRoutes = [];
       selectedRouteId = null;
-      shortPublishPaint();
+      paintOfferAction();
       renderSheetSummary();
       hideHint({ scope: 'route', token: actionHintToken });
       clearStartMarkerCameraFocus();
@@ -8391,46 +8538,98 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       };
     }
 
-    async function ensureRideOffered(actionHintToken, uiContext = null) {
+    // Per-tab recovery, scoped to the signed-in driver. No payload, mode or consent is restored.
+    const uncertainOffers = new Map();
+    function pendingOfferKey(user = authUser?.id) {
+      if (!user) return null;
+      try {
+        const suffix = sessionStorage.getItem('eco:pending-offer:' + user);
+        if (suffix) return user + ':' + suffix;
+      } catch (_) { /* storage disabled: retain the in-memory interlock */ }
+      return uncertainOffers.get(user) || null;
+    }
+    function rememberPendingOffer(user, key) {
+      uncertainOffers.set(user, key);
+      try { sessionStorage.setItem('eco:pending-offer:' + user, key.slice(user.length + 1)); } catch (_) {}
+    }
+    function forgetPendingOffer(user, key) {
+      if (pendingOfferKey(user) !== key) return;
+      uncertainOffers.delete(user);
+      try { sessionStorage.removeItem('eco:pending-offer:' + user); } catch (_) {}
+      if (authUser?.id === user && publishOperationKey === key) publishOperationKey = null;
+    }
+
+    async function reconcileOffer(key, guard) {
+      const current = () => isCurrentAuthOperationGuard(guard) && !authV1Checking &&
+        !activeRideId && pendingOfferKey(guard.userId) === key;
+      if (!current()) return;
+      const query = sb.from('rides').select('id,status,driver_user_id,auth_operation_key')
+        .eq('driver_user_id',guard.userId).eq('auth_operation_key',key);
+      const {data:row,error} = await readRideTrackingStatus(query,current);
+      if (!current()) return;
+      if (error || !row?.id || !isOwnRideStatusRow(row,row.id,guard.userId) || row.auth_operation_key!==key) {
+        // An empty result cannot exclude a late commit or an RLS-filtered row.
+        throw Error('Ausgang noch offen. Bitte Angebotsstatus erneut prüfen.');
+      }
+      if (isActiveRideStatus(row.status)) {
+        await loadExistingActiveRide(guard.userId);
+        if (authUser?.id!==guard.userId || activeRideId!==row.id || !hasConfirmedRideStatus(row.status))
+          throw Error('Fahrtstatus noch nicht bestätigt.');
+      }
+      forgetPendingOffer(guard.userId,key);
+      clearDriverError('offer');
+    }
+
+    async function ensureRideOffered(actionHintToken, uiContext, intent) {
       requireAuthReady();
       if (!validateDepartureDateTime(true, true)) throw new Error('Bitte ein gültiges Datum und eine zukünftige Startzeit wählen.');
       const ride = buildRidePayload('angeboten');
-      if (!selectedRouteId) throw new Error('Bitte zuerst eine Route auswählen.');
+      const route = availableRoutes.find(r=>r.routeId===selectedRouteId);
+      const q = intent.quote;
+      if (!q || !route || activeRideId || pendingOfferKey() || publishOperationKey ||
+          !canAttemptRideAction('offer',uiContext) || shortUi.pending || tripProtocol.commandSlot ||
+          !protocolCurrent(intent.context) || intent.client!==sb || intent.revision!==offerView.revision ||
+          intent.generation!==offerView.generation || !quoteFresh(q) ||
+          q.draft.key!==offerDraftKey(ride,route) || !navigator.onLine || document.hidden ||
+          (q.mode==='regular' && !q.draft.road)) throw Error('Angebot hat sich geändert.');
       const guard = getAuthOperationGuard();
       const operationKey = getOrCreatePublishOperationKey();
-      if (actionHintToken) actionHintToken.phase = 'operation';
-      let result;
-      if (activeRideId) {
-        result = await shortPublishRpc({
-          p_existing_ride_id: activeRideId,
-          p_start_lat: ride.payload.start_lat,
-          p_start_lng: ride.payload.start_lng,
-          p_ziel_lat: ride.payload.ziel_lat,
-          p_ziel_lng: ride.payload.ziel_lng,
-          p_route_punkte: ride.payload.route_punkte,
-          p_plaetze: ride.payload.plaetze,
-          p_preis: ride.payload.preis,
-          p_departure_time: ride.payload.departure_time,
-          p_operation_key: operationKey, p_distance_m: (availableRoutes.find(r=>r.routeId===selectedRouteId)?.roadDistanceVerified===true?availableRoutes.find(r=>r.routeId===selectedRouteId).distanceM:null), p_route_source: "osrm-driving"
-        });
-      } else {
-        result = await shortPublishRpc({
-          p_existing_ride_id: null,
-          p_start_lat: ride.payload.start_lat,
-          p_start_lng: ride.payload.start_lng,
-          p_ziel_lat: ride.payload.ziel_lat,
-          p_ziel_lng: ride.payload.ziel_lng,
-          p_route_punkte: ride.payload.route_punkte,
-          p_plaetze: ride.payload.plaetze,
-          p_preis: ride.payload.preis,
-          p_departure_time: ride.payload.departure_time,
-          p_operation_key: operationKey, p_distance_m: (availableRoutes.find(r=>r.routeId===selectedRouteId)?.roadDistanceVerified===true?availableRoutes.find(r=>r.routeId===selectedRouteId).distanceM:null), p_route_source: "osrm-driving"
-        });
+      const payload = ride.payload;
+      const short = q.mode==='short';
+      const args = short ? {
+        p_start:[payload.start_lng,payload.start_lat], p_target:[payload.ziel_lng,payload.ziel_lat],
+        p_route:ride.routePunkte, p_seats:ride.plaetze, p_price:ride.preis,
+        p_at:ride.abfahrtZeit, p_key:operationKey, p_confirm_mode:'short'
+      } : {
+        p_existing_ride_id:null, p_start_lat:payload.start_lat, p_start_lng:payload.start_lng,
+        p_ziel_lat:payload.ziel_lat, p_ziel_lng:payload.ziel_lng, p_route_punkte:ride.routePunkte,
+        p_plaetze:ride.plaetze, p_preis:ride.preis, p_departure_time:ride.abfahrtZeit,
+        p_operation_key:operationKey, p_distance_m:route.distanceM, p_route_source:'osrm-driving'
+      };
+      actionHintToken.phase = 'operation';
+      rememberPendingOffer(guard.userId,operationKey);
+      invalidateOfferQuote();
+      let result, timer;
+      try {
+        result = await Promise.race([
+          sb.rpc(short?'ecoride_short_publish_v1':'ecoride_publish_ride_v1',args),
+          new Promise(resolve=>{timer=setTimeout(()=>resolve(null),15000);})
+        ]);
+      } catch (_) {
+        // A transport failure is NOT a rejection by the database.
+      } finally { clearTimeout(timer); }
+      const publishedRide = firstRpcRow(result?.data);
+      const rejected = /^(P[0-9]{4}|23[A-Z0-9]{3}|42501|28000|40001|40P01)$/.test(result?.error?.code || '');
+      if (rejected) forgetPendingOffer(guard.userId,operationKey);
+      if (!isCurrentAuthOperationGuard(guard) || activeRideId || intent.client!==sb) return null;
+      if (rejected) throw Error('Angebot abgelehnt. Bitte Angaben und Zeit erneut prüfen.');
+      if (result?.error || !publishedRide?.id || publishedRide.auth_operation_key!==operationKey ||
+          !isOwnRideStatusRow(publishedRide,publishedRide.id,guard.userId) ||
+          (!isExpiredRide(publishedRide) && publishedRide.status!=='angeboten')) {
+        await reconcileOffer(operationKey,guard);
+        return null;
       }
-      if (result.error) throw result.error;
-      if (!isCurrentAuthOperationGuard(guard) || guard.rideId !== (activeRideId || null)) return null;
-      const publishedRide = firstRpcRow(result.data);
-      if (!publishedRide?.id) throw new Error('Fahrt konnte nicht angeboten werden. Bitte Status prüfen.');
+      forgetPendingOffer(guard.userId,operationKey);
       if (isExpiredRide(publishedRide)) {
         applyExpiredRideState(publishedRide, 'publish-returned-expired', actionHintToken);
         return null;
@@ -8565,28 +8764,37 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       }
     }
 
-    async function offerRide() {
+    async function offerRide(intent) {
       let actionHintToken = beginActionHint('offer');
-      if (!canAttemptRideAction('offer')) return;
-      if (!hasConfirmedRideStatus('angeboten') && attemptDriverRequired('offer')) return;
-      if (showActionPrerequisites('offer', actionHintToken)) return;
-      if (appState !== 'tracking') return;
-      if(!hasConfirmedRideStatus('angeboten')){shortPublishPaint();if(!shortPublishCurrent()){await shortPublishCheck();return;}if(!el('shortPublishConfirm')?.checked){shortPublishFocus();return;}}
+      if (!intent || !canAttemptRideAction('offer') || intent.cancel!==hasConfirmedRideStatus('angeboten')) return;
       const btn = el('btnRideOffer');
-      const isCancelling = hasConfirmedRideStatus('angeboten');
-      const uiContext = beginRideActionUi('btnRideOffer');
-      if (btn) btn.dataset.hintActionBusy = 'true';
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = isCancelling ? 'Storniere…' : 'Biete an…';
+      const isCancelling = intent.cancel;
+      if (!intent.verify) {
+        if (!isCancelling && attemptDriverRequired('offer')) return;
+        if (showActionPrerequisites('offer', actionHintToken) || appState!=='tracking') return;
+        if (!isCancelling && (!intent.quote || !quoteFresh(intent.quote))) {
+          resetOfferPreview();
+          driverFieldError('offer',btn,'Prüfung noch offen. Bitte danach erneut anbieten.',true);
+          return;
+        }
+        if (intent.quote?.mode==='regular' && !intent.quote.draft.road) {
+          driverFieldError('offer',btn,'Straßendistanz fehlt. Bitte Route neu berechnen.',true);
+          return;
+        }
       }
+      const uiContext = beginRideActionUi('btnRideOffer');
+      btn.disabled = true;
+      btn.firstElementChild.textContent = isCancelling ? 'Storniere…' : intent.verify ? 'Prüfe Status…' : 'Biete an…';
+      btn.lastElementChild.hidden = true;
       hideHint({ scope: 'offer', token: actionHintToken });
+      clearDriverError('offer');
       try {
-        if (isCancelling) {
+        if (intent.verify) {
+          await reconcileOffer(intent.verify,uiContext.guard);
+        } else if (isCancelling) {
           await cancelOfferedRide(actionHintToken, uiContext);
         } else {
-          const offeredRideId = await ensureRideOffered(actionHintToken, uiContext);
-          if (offeredRideId) void 0;
+          await ensureRideOffered(actionHintToken, uiContext, intent);
         }
       } catch (error) {
         if (isCancelling && actionHintToken.phase === 'confirmed') {
@@ -9448,7 +9656,6 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
     // ── BUTTONS ───────────────────────────────────────
     el('btnWake').addEventListener('click',  toggleWakeLock);
     el('btnWake2').addEventListener('click', toggleWakeLock);
-    el('btnRideOffer').addEventListener('click', offerRide);
     el('btnRideStart').addEventListener('click', startRide);
     el('btnRideStop').addEventListener('click',  () => endRide());
     el('btnResetRouteSelection')?.addEventListener('click', resetRouteSelectionOnly);
