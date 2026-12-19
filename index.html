@@ -2562,6 +2562,14 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
 
         </div>
 
+        <details id="ecoLoadedVersion" style="margin:8px 0;max-width:min(94vw,440px);max-height:65vh;overflow:auto;padding:8px;border:1px solid #888;border-radius:8px;background:#151922;color:#fff;font:14px/1.4 system-ui;box-shadow:0 2px 8px #0008">
+          <summary>Geladener Sender</summary>
+          <p>Lokaler Diagnosekandidat · <strong id="ecoLoadedBuild">ecoride-n4r3-loaded-20261125-local-r1</strong></p>
+          <p>Prüft nur die Scriptquellen in diesem geöffneten Dokument. Kein Serverabruf und keine Aktualisierung.</p>
+          <button id="ecoLoadedCheck" type="button">Geladenen Stand prüfen</button>
+          <pre id="ecoLoadedResult" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere">UNBESTÄTIGT – noch nicht geprüft.</pre>
+        </details>
+
         <details id="driverDiagnostics" class="driver-diagnostics">
           <summary>Maschinenraum</summary>
           <div class="driver-diagnostics-body">
@@ -5430,8 +5438,8 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       const sub = button.querySelector?.('.driver-start-btn-sub');
       const hasPending = hasPendingStartMarker();
       if (startMarkerMode) {
-        if (main) main.textContent = hasPending ? 'Startpunkt fixieren' : 'Startpunkt auf Karte wählen';
-        if (sub) sub.textContent = hasPending ? 'Position übernehmen' : 'Position selbst auf der Karte festlegen';
+        if (main) main.textContent = hasPending ? 'Startpunkt fixieren' : 'Kartenwahl abbrechen';
+        if (sub) sub.textContent = hasPending ? 'Position übernehmen' : 'Auf die Karte tippen';
       } else {
         const active = source === 'marker';
         if (main) main.textContent = 'Startpunkt auf Karte wählen';
@@ -5441,7 +5449,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       button.classList.toggle('map-editing', startMarkerMode);
       button.classList.toggle('start-map-set', !startMarkerMode && source === 'marker');
       button.setAttribute('aria-label', startMarkerMode
-        ? (hasPending ? 'Startpunkt auf Karte fixieren' : 'Startpunkt auf Karte wählen')
+        ? (hasPending ? 'Startpunkt auf Karte fixieren' : 'Startpunkt: Kartenwahl abbrechen')
         : (source === 'marker' ? 'Startpunkt auf Karte aktiv' : 'Startpunkt auf Karte wählen'));
     }
 
@@ -5456,11 +5464,20 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     function exitStartMarkerMode() {
       invalidateActionHints(['start-marker'], !canEditStartPointControls());
       if (!startMarkerMode && !hasPendingStartMarker()) return;
+      clearStartMarkerCameraFocus();
       startMarkerMode = false;
       restoreStartMarkerToConfirmed();
     }
 
+    // Resize only on entry; subsequent gestures belong to the user.
+    function showDriverMapChoice(buttonId) {
+      if (sheetHeightRatio > 0.5) setSheetHeightRatio(0.5, { animate: false });
+      el(buttonId).scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+
     function beginStartMarkerMode() {
+      if (targetMarkerMode) exitDestinationTargetMarkerMode();
+      clearTargetMarkerCameraFocus();
       startPendingMarkerLng = null;
       startPendingMarkerLat = null;
       startMarkerMode = true;
@@ -5488,15 +5505,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
 
     function confirmPendingStartMarker() {
       if (!hasPendingStartMarker()) {
-        if (plannedStart?.source === 'marker') {
-          exitStartMarkerMode();
-          setStartSearchMessage('', hintContext('start-marker', 'btnStartMarker', "start-marker", 'info', null));
-          hideHint({ scope: 'start-marker' });
-          return true;
-        }
-        showActionPrerequisites('start-marker');
-        
-        syncStartSourceUi(plannedStart?.source || null);
+        exitStartMarkerMode();
         return false;
       }
       const lng = startPendingMarkerLng;
@@ -5615,7 +5624,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       syncStartSourceUi(source);
       setStartSearchMessage('', hintContext('start-search', 'startSearchInput', null, 'info', presentationToken));
       renderDriverRideCard();
-      if (source === 'gps' || source === 'address') activateStartMarkerCameraFocus('start-source-' + source);
+      if (!targetMarkerMode && (source === 'gps' || source === 'address')) activateStartMarkerCameraFocus('start-source-' + source);
       return true;
     }
 
@@ -5762,6 +5771,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       const token = beginActionHint('gps');
       enterPlanningModeFromStartPoint();
       exitStartMarkerMode();
+      if (targetMarkerMode) exitDestinationTargetMarkerMode();
       return setPlannedStart(pos.coords.longitude, pos.coords.latitude, 'gps', 'Aktuelle GPS-Position', token);
     }
 
@@ -5823,6 +5833,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       bumpStartSelectionGeneration();
       syncStartSourceUi(null);
       beginStartMarkerMode();
+      showDriverMapChoice('btnStartMarker');
       
       showActionPrerequisites('start-marker');
     }
@@ -6120,8 +6131,8 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       const sub = button.querySelector?.('.driver-start-btn-sub');
       const hasPending = hasPendingDestinationTarget();
       if (targetMarkerMode) {
-        if (main) main.textContent = hasPending ? 'Zielpunkt fixieren' : 'Ziel auf Karte wählen';
-        if (sub) sub.textContent = hasPending ? 'Position übernehmen' : 'Position selbst auf der Karte festlegen';
+        if (main) main.textContent = hasPending ? 'Zielpunkt fixieren' : 'Kartenwahl abbrechen';
+        if (sub) sub.textContent = hasPending ? 'Position übernehmen' : 'Auf die Karte tippen';
       } else {
         const active = source === 'marker';
         if (main) main.textContent = 'Ziel auf Karte wählen';
@@ -6131,7 +6142,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       button.classList.toggle('map-editing', targetMarkerMode);
       button.classList.toggle('target-map-set', !targetMarkerMode && source === 'marker');
       button.setAttribute('aria-label', targetMarkerMode
-        ? (hasPending ? 'Zielpunkt auf Karte fixieren' : 'Ziel auf Karte wählen')
+        ? (hasPending ? 'Zielpunkt auf Karte fixieren' : 'Ziel: Kartenwahl abbrechen')
         : (source === 'marker' ? 'Ziel auf Karte aktiv' : 'Ziel auf Karte wählen'));
     }
 
@@ -6190,11 +6201,14 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     function exitDestinationTargetMarkerMode() {
       invalidateActionHints(['target-marker'], !canEditDestinationTargetControls());
       if (!targetMarkerMode && !hasPendingDestinationTarget()) return;
+      clearTargetMarkerCameraFocus();
       targetMarkerMode = false;
       restoreDestinationTargetMarkerToConfirmed();
     }
 
     function beginDestinationTargetMarkerMode() {
+      if (startMarkerMode) exitStartMarkerMode();
+      clearStartMarkerCameraFocus();
       targetPendingMarkerLng = null;
       targetPendingMarkerLat = null;
       targetMarkerMode = true;
@@ -6244,21 +6258,13 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       syncDestinationTargetControlsUi();
       setTargetSearchMessage('', hintContext('target-search', 'targetSearchInput', null, 'info', presentationToken));
       renderDriverRideCard();
-      if (targetSource === 'address') activateTargetMarkerCameraFocus('target-source-address');
+      if (!startMarkerMode && targetSource === 'address') activateTargetMarkerCameraFocus('target-source-address');
       return true;
     }
 
     function confirmPendingDestinationTarget() {
       if (!hasPendingDestinationTarget()) {
-        if (targetSource === 'marker') {
-          exitDestinationTargetMarkerMode();
-          setTargetSearchMessage('', hintContext('target-marker', 'btnTargetMarker', "target-marker", 'info', null));
-          hideHint({ scope: 'target-marker' });
-          return true;
-        }
-        setTargetSearchMessage('', hintContext('target-marker', 'btnTargetMarker', "target-marker", 'info', null));
-        showActionPrerequisites('target-marker');
-        syncTargetSourceUi(targetSource);
+        exitDestinationTargetMarkerMode();
         return false;
       }
       const lng = targetPendingMarkerLng;
@@ -6287,6 +6293,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       enterPlanningModeFromTargetPoint();
       bumpTargetSelectionGeneration();
       beginDestinationTargetMarkerMode();
+      showDriverMapChoice('btnTargetMarker');
       setTargetSearchMessage('', hintContext('target-marker', 'btnTargetMarker', "target-marker", 'info', null));
       showActionPrerequisites('target-marker');
     }
@@ -6470,7 +6477,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       exitDestinationTargetMarkerMode();
       const ok = setDestinationTarget(lng, lat, 'address', label, presentationToken, result.addressParts);
       if (!ok) return false;
-      focusDestinationOnMap(lng, lat);
+      if (!startMarkerMode) focusDestinationOnMap(lng, lat);
       return true;
     }
 
@@ -9025,7 +9032,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
         });
 
         // Click-Handler NUR auf Hit-Layer (sichtbare Linie hat keinen Handler)
-        const handler = () => selectRoute(route.routeId);
+        const handler = () => { if (!startMarkerMode && !targetMarkerMode) selectRoute(route.routeId); };
         _routeClickHandlers[hid] = handler;
         map.on('click', hid, handler);
         map.on('mouseenter', hid, () => { map.getCanvas().style.cursor = 'pointer'; });
@@ -9634,13 +9641,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
 })();
   </script>
 <!-- ECORIDE_V7_LOADED_BEGIN -->
-<details id="ecoLoadedVersion" style="position:fixed;z-index:90;right:8px;bottom:calc(env(safe-area-inset-bottom, 0px) + 8px);max-width:min(94vw,440px);max-height:65vh;overflow:auto;padding:8px;border:1px solid #888;border-radius:8px;background:#151922;color:#fff;font:14px/1.4 system-ui;box-shadow:0 2px 8px #0008">
-  <summary>Geladener Sender</summary>
-  <p>Lokaler Diagnosekandidat · <strong id="ecoLoadedBuild">ecoride-n4r3-loaded-20261125-local-r1</strong></p>
-  <p>Prüft nur die Scriptquellen in diesem geöffneten Dokument. Kein Serverabruf und keine Aktualisierung.</p>
-  <button id="ecoLoadedCheck" type="button">Geladenen Stand prüfen</button>
-  <pre id="ecoLoadedResult" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere">UNBESTÄTIGT – noch nicht geprüft.</pre>
-</details>
+
 <script id="ecoLoadedDiagnosis">
 /* Local loaded-document diagnosis only. No application callbacks or I/O. */
 (() => {
