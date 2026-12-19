@@ -1448,7 +1448,12 @@
     #actionHintHome:has(> #rideHint[hidden]), #actionHintHome:empty,
     #rideHint[hidden], #startSearchMessage, #targetSearchMessage { display:none; }
     #rideHint.error { color:var(--guide-red); }
-    #plaetze::placeholder { color:var(--fg); opacity:1; }
+    #plaetze::placeholder, #preis::placeholder { color:var(--fg); opacity:1; }
+    #plaetze:focus::placeholder, #preis:focus::placeholder { opacity:0; }
+    #preis:focus, #preis:placeholder-shown { width:100%; max-width:100%; }
+    #preis:focus + #driverPriceCurrencySuffix,
+    #preis:placeholder-shown + #driverPriceCurrencySuffix { display:none; }
+    #driverSeatsPriceTitle:focus { outline:none; }
 
     /* ── Log ── */
     .log {
@@ -2449,7 +2454,7 @@ body .guide-note{
         </section>
 
         <section id="driverSeatsPriceBlock" class="driver-seats-price-block" aria-labelledby="driverSeatsPriceTitle">
-          <div id="driverSeatsPriceTitle" class="driver-start-title">Sitzplätze &amp; Preise</div>
+          <div id="driverSeatsPriceTitle" tabindex="-1" class="driver-start-title">Sitzplätze &amp; Preise</div>
 
           <div class="driver-start-option">
             <div class="driver-seats-price-fields">
@@ -2465,7 +2470,7 @@ body .guide-note{
                 <label class="departure-field-label" for="preis">Preis pro Sitzplatz (€)</label>
                 <div class="seat-price-input-wrap">
                   <span class="seat-price-value-row">
-                    <input id="preis" type="text" inputmode="decimal" autocomplete="off" value="0.00" />
+                    <input id="preis" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00 €" />
                     <span class="driver-seats-price-currency" id="driverPriceCurrencySuffix" aria-hidden="true">€</span>
                   </span>
                   <span class="driver-seats-price-active-text" id="driverPriceActiveText" aria-hidden="true">aktiv</span>
@@ -6877,7 +6882,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       el('abfahrtZeit').value = '';
       el('abfahrtZeit').dataset.validDepartureTime = '';
       el('plaetze').value = '';
-      el('preis').value = '0.00';
+      el('preis').value = '';
       seatsPricePriceTouched = false;
       el('stTrackDriver').textContent = '–';
       el('stRideDriver').textContent = '–';
@@ -6909,7 +6914,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     function canResetSeatsPriceOnly() {
       const seatsValue = el('plaetze')?.value || '';
       const priceValue = el('preis')?.value || '';
-      return canEditSeatsPriceControls() && (seatsValue !== '' || !/^0+(?:[,.]0{1,2})?$/.test(priceValue));
+      return canEditSeatsPriceControls() && (seatsValue !== '' || priceValue !== '');
     }
 
     function syncSeatsPriceResetButtonUi() {
@@ -7030,26 +7035,12 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       return true;
     }
 
-    function normalizeVisibleSeatPriceInput(input) {
-      if (!input) return true;
-      const raw = String(input.value ?? '');
-      if (raw === '') return true;
-      if (!isSeatPriceDraftValueAllowed(raw)) return false;
-      let nextValue = raw;
-      if (/^\d+\.\d{0,2}$/.test(nextValue)) {
-        nextValue = nextValue.replace('.', ',');
-      }
-      const separatorIndex = nextValue.indexOf(',');
-      const integerPart = separatorIndex >= 0 ? nextValue.slice(0, separatorIndex) : nextValue;
-      const decimalPart = separatorIndex >= 0 ? nextValue.slice(separatorIndex) : '';
-      const normalizedIntegerPart = /^0+$/.test(integerPart)
-        ? '0'
-        : integerPart.replace(/^0+/, '');
-      nextValue = normalizedIntegerPart + decimalPart;
-      if (nextValue !== raw) {
-        setInputValuePreservingCursor(input, nextValue);
-      }
-      return true;
+    function finishSeatPriceInput(input) {
+      // Format only an accepted amount; never round invalid input into a valid price.
+      const amount = input.value.replace(/^0+(?=[0-9])/, '');
+      if (!Number.isFinite(parseSeatPriceStrictValue(amount))) return;
+      const [whole, fraction = ''] = amount.split(/[,.]/);
+      input.value = whole + '.' + fraction.padEnd(2, '0');
     }
 
     function parseSeatPriceStrictValue(value, { allowHistoricalZero = false } = {}) {
@@ -7148,7 +7139,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       const seatsInput = el('plaetze');
       const priceInput = el('preis');
       if (seatsInput) seatsInput.value = '';
-      if (priceInput) priceInput.value = '0.00';
+      if (priceInput) priceInput.value = '';
       seatsPricePriceTouched = false;
       syncSeatsPriceInputSnapshots(seatsInput);
       syncSeatsPriceInputSnapshots(priceInput);
@@ -7157,13 +7148,14 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       updateStartRideButton();
     }
 
-    function resetSeatsPriceOnly() {
+    function resetSeatsPriceOnly(event) {
       if (!canResetSeatsPriceOnly()) {
         showHint('Sitzplätze und Preis können nur in einer unveröffentlichten Planung zurückgesetzt werden.', hintContext('seats', 'btnSeatsPriceResetLocal', 'seats-reset', 'info', null));
         return;
       }
       clearDriverRequired('seats', 'price');
       clearSeatsPriceLocal();
+      if (event?.detail === 0) el('driverSeatsPriceTitle').focus({ preventScroll:true });
     }
 
     function syncDepartureDateTimeControlsUi() {
@@ -7383,7 +7375,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
           el('preis').value = Number(expiredRide.preis).toFixed(2);
           seatsPricePriceTouched = true;
         } else {
-          el('preis').value = '0.00';
+          el('preis').value = '';
           seatsPricePriceTouched = false;
         }
       }
@@ -8338,29 +8330,15 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       }
     }
 
-    function handleSeatsPriceInputFocus(event) {
-      const input = event?.target;
-      syncSeatsPriceInputSnapshots(input);
-      const shouldSelectResetValue = (
-        (input?.id === 'plaetze' && input.value === '0') ||
-        (input?.id === 'preis' && input.value === '0.00')
-      );
-      if (!shouldSelectResetValue || input.disabled) return;
-      requestAnimationFrame(() => {
-        try {
-          if (document.activeElement === input) input.select();
-        } catch (_) {}
-      });
-    }
-
     function handleSeatsPriceInputChange(event) {
       const input = event?.target;
       let accepted = true;
       if (input?.id === 'plaetze') accepted = normalizeVisibleSeatCountInput(input);
       if (input?.id === 'preis' && (event?.type === 'input' || event?.type === 'change')) {
-        accepted = normalizeVisibleSeatPriceInput(input);
-        if (accepted) seatsPricePriceTouched = true;
+        accepted = isSeatPriceDraftValueAllowed(input.value);
+        if (accepted) seatsPricePriceTouched = input.value !== '';
       }
+      if (input?.id === 'preis' && event.type === 'blur' && !input.disabled) finishSeatPriceInput(input);
       if (accepted) {
         syncSeatsPriceInputSnapshots(input);
       } else {
@@ -9562,7 +9540,10 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       if (!input) return;
       syncSeatsPriceInputSnapshots(input);
       bindSeatsPriceInputWrap(input);
-      input.addEventListener('focus', handleSeatsPriceInputFocus);
+      input.addEventListener('focus', () => syncSeatsPriceInputSnapshots(input));
+      input.addEventListener('keydown', event => {
+        if (!event.isComposing && (event.key === 'Enter' || (event.key === 'Escape' && !input.value))) input.blur();
+      });
       input.addEventListener('beforeinput', handleSeatsPriceBeforeInput);
       input.addEventListener('input', handleSeatsPriceInputChange);
       input.addEventListener('change', handleSeatsPriceInputChange);
