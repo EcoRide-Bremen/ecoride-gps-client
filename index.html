@@ -1640,6 +1640,10 @@
       margin-bottom: -3px;
       text-align: left;
     }
+    #driverDepartureStatus[hidden] {
+      display: block;
+      visibility: hidden;
+    }
     .driver-departure-status[hidden] {
       display: none;
     }
@@ -3764,6 +3768,8 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
     let lastDriverDataSyncAt = null;
     let driverDataStaleReason = '';
     let departureDateTimeLocallyReset = false;
+    // Presentation only: the planning default (today) is not an explicit choice.
+    let chosenDepartureDate = '';
     const DRIVER_DEPARTURE_STATUS_REFRESH_MS = 15000;
     let departureDateTimeStatusTimer = null;
 
@@ -6633,6 +6639,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     }
 
     function resetRideForm() {
+      chosenDepartureDate = '';
       departureDateTimeLocallyReset = false;
       el('driverId').value = '';
       clearPlannedStartLocal();
@@ -6664,7 +6671,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       const dateValue = el('abfahrtDatum')?.value || '';
       const timeValue = el('abfahrtZeit')?.value || '';
       const today = formatLocalDateInputValue(new Date());
-      return canEditDepartureDateTimeControls() && !!(timeValue || (dateValue && dateValue !== today));
+      return canEditDepartureDateTimeControls() && !!(timeValue || (dateValue && (dateValue !== today || dateValue === chosenDepartureDate)));
     }
 
     function syncDepartureResetButtonUi() {
@@ -6942,20 +6949,19 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         const node = el(id);
         if (node) node.disabled = disabled;
       });
-      const departureActive = isDepartureDateTimeUsable();
+      const now = new Date();
       const dateInput = el('abfahrtDatum');
       const timeInput = el('abfahrtZeit');
-      dateInput?.closest('.time-input-wrap')?.classList.toggle('time-active', departureActive);
-      timeInput?.closest('.time-input-wrap')?.classList.toggle('time-active', departureActive);
-      const blockStatus = el('driverDepartureStatus');
-      if (blockStatus) {
-        blockStatus.textContent = departureActive ? 'aktiv' : '';
-        blockStatus.hidden = !departureActive;
-      }
-      const dateActiveText = el('driverDepartureDateActiveText');
-      if (dateActiveText) dateActiveText.hidden = !departureActive;
-      const timeActiveText = el('driverDepartureTimeActiveText');
-      if (timeActiveText) timeActiveText.hidden = !departureActive;
+      const date = parseLocalDateInputValue(dateInput.value);
+      const dateActive = !!date && dateInput.value === chosenDepartureDate
+        && date >= parseLocalDateInputValue(formatLocalDateInputValue(now));
+      const pairActive = dateActive && isDepartureDateTimeUsable(now);
+      const timeActive = chosenDepartureDate ? pairActive : !!parseClockTime(timeInput.value);
+      dateInput.closest('.time-input-wrap').classList.toggle('time-active', dateActive);
+      timeInput.closest('.time-input-wrap').classList.toggle('time-active', timeActive);
+      setPresentationHidden(el('driverDepartureStatus'), !pairActive);
+      setPresentationHidden(el('driverDepartureDateActiveText'), !dateActive);
+      setPresentationHidden(el('driverDepartureTimeActiveText'), !timeActive);
       syncDepartureResetButtonUi();
     }
 
@@ -6974,6 +6980,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     }
 
     function clearDepartureDateTimeLocal(deferUi = false) {
+      chosenDepartureDate = '';
       departureDateTimeLocallyReset = false;
       const dateInput = el('abfahrtDatum');
       const timeInput = el('abfahrtZeit');
@@ -6999,10 +7006,6 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         return;
       }
       clearDepartureDateTimeLocal();
-    }
-
-    function markDepartureDateTimeTouched() {
-      // Single-field edits must not restore cached date/time pairs.
     }
 
     // ── HINT ──────────────────────────────────────────
@@ -7032,6 +7035,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       if (!Number.isFinite(dt.getTime())) return;
       departureDateTimeLocallyReset = false;
       const dateValue = formatLocalDateInputValue(dt);
+      chosenDepartureDate = dateValue;
       const timeValue = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
       dateInput.value = dateValue;
       dateInput.dataset.validDepartureDate = dateValue;
@@ -7099,6 +7103,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     }
 
     function resetDepartureInputsForNewOffer() {
+      chosenDepartureDate = '';
       departureDateTimeLocallyReset = false;
       const dateInput = el('abfahrtDatum');
       const timeInput = el('abfahrtZeit');
@@ -8022,8 +8027,11 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       return diffMin;
     }
 
-    function commitDepartureTimeInput(showMessage = true) {
+    function commitDepartureTimeInput(showMessage = true, dateEdited = false) {
+      const enteredDate = dateEdited ? el('abfahrtDatum').value : null;
       const ok = validateDepartureDateTime(showMessage, false);
+      // A rejected edit leaves the previous selection intact. Clearing is not choosing today.
+      if (dateEdited && ok) chosenDepartureDate = enteredDate;
       updateStartRideButton();
       return ok;
     }
@@ -9247,25 +9255,33 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       bindDepartureDateTimeInputWrap(departureDateInput);
       ensureDepartureDateInputDefault();
       departureDateInput.dataset.validDepartureDate = departureDateInput.value;
+      // The native change following input may carry a restored value, not a choice.
+      let handledDateInput = false;
       departureDateInput.addEventListener('input', () => {
-        markDepartureDateTimeTouched();
-        commitDepartureTimeInput(false);
+        handledDateInput = true;
+        commitDepartureTimeInput(false, true);
       });
       departureDateInput.addEventListener('change', () => {
-        markDepartureDateTimeTouched();
+        commitDepartureTimeInput(true, !handledDateInput);
+        handledDateInput = false;
+      });
+      departureDateInput.addEventListener('blur', () => {
+        handledDateInput = false;
         commitDepartureTimeInput(true);
       });
-      departureDateInput.addEventListener('blur', () => commitDepartureTimeInput(true));
     }
     const departureTimeInput = el('abfahrtZeit');
     if (departureTimeInput) bindDepartureDateTimeInputWrap(departureTimeInput);
     el('abfahrtZeit').addEventListener('input', e => {
-      markDepartureDateTimeTouched();
       const digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 4);
       if (digits.length <= 2) e.target.value = digits;
       else e.target.value = `${digits.slice(0,2)}:${digits.slice(2)}`;
-      syncDepartureDateTimeControlsUi();
-      if (/^\d{2}:\d{2}$/.test(e.target.value)) commitDepartureTimeInput(true);
+      if (/^\d{2}:\d{2}$/.test(e.target.value)) {
+        commitDepartureTimeInput(true);
+      } else {
+        syncDepartureDateTimeControlsUi();
+        renderDriverRideCard();
+      }
     });
     el('abfahrtZeit').addEventListener('blur', e => {
       if (!e.target.value.trim()) {
