@@ -3415,7 +3415,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
           if (isRouteSelectionLocked()) add('marker-ride-lock', 'Die angebotene oder aktive Fahrt sperrt die ' + (start ? 'Start-' : 'Ziel-') + 'Kartenwahl');
           if (!start && publishOperationKey) add('marker-publish-lock', 'Die begonnene Veröffentlichung sperrt die Ziel-Kartenwahl');
           if (appState !== 'idle' && appState !== 'tracking') add('marker-state-lock', (start ? 'Start-' : 'Ziel-') + 'Kartenwahl ist in diesem Fahrtzustand nicht verfügbar');
-        } else if (start ? !hasPendingStartMarker() : !hasPendingDestinationTarget()) add('marker', 'Kartenposition auswählen');
+        }
         return issues;
       }
       if (action === 'offer' && activeRideId && existingActiveRide?.status === 'angeboten') return issues; // cancel, not new publish
@@ -5788,7 +5788,6 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       setStartGpsButtonState('loading');
       const button = el('btnStartGps');
       if (button) button.disabled = true;
-      showHint('GPS wird gelesen...', { ...hintContext('gps', 'btnStartGps', null, 'info', token), kind: 'loading' });
       navigator.geolocation.getCurrentPosition(
         pos => {
           if (!current()) return;
