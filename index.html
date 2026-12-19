@@ -2190,12 +2190,23 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
 #driverStartPointBlock #btnUseGpsStart .driver-start-btn-sub{color:#4ade80}
 #driverStartPointBlock #btnUseGpsStart.active-pax .driver-start-btn-sub{font-size:14px;font-weight:700;line-height:1.25;margin-top:-3px}
 /* Shared validation: keep existing field geometry and keyboard treatment. */
-body{--guide-red:#ff9090}
-body.theme-light{--guide-red:#ad182b}
+body{--guide-red:#ff9090;--guide-frame:255,148,148;--guide-alpha:.62}
+body.theme-light{--guide-red:#ad182b;--guide-frame:205,45,60;--guide-alpha:.82}
 body .guide-invalid{
-  border-color:var(--guide-red)!important;
-  box-shadow:inset 0 0 0 2px var(--guide-red)!important;
+  border-color:rgba(var(--guide-frame),var(--guide-alpha))!important;
+  box-shadow:0 0 0 1px rgba(var(--guide-frame),.14)!important;
 }
+/* Borderless error targets: draw the stroke without changing layout or focus. */
+:is(.driver-brand-title,.route-cards,#shortPublish label,#btnRideOffer.btn-primary:not(.short-mode)).guide-invalid{position:relative}
+:is(.driver-brand-title,.route-cards,#shortPublish label,#btnRideOffer.btn-primary:not(.short-mode)).guide-invalid::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  border:1px solid rgba(var(--guide-frame),var(--guide-alpha));
+}
+#shortPublish label.guide-invalid{--guide-alpha:1}
+body.theme-light #shortPublish label.guide-invalid{--guide-frame:135,12,24}
+#btnRideOffer.guide-invalid{--guide-frame:194,54,70;--guide-alpha:1}
+#btnRideOffer.btn-danger.guide-invalid{--guide-frame:255,241,241}
+body.theme-light #btnRideOffer.btn-danger.guide-invalid{--guide-frame:94,12,25}
 body .guide-note{
   display:block;color:var(--guide-red);font:700 14px/1.35 system-ui,sans-serif;
   text-align:left;overflow-wrap:anywhere;grid-column:1/-1;min-width:0;
