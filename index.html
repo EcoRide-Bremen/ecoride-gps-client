@@ -1444,24 +1444,11 @@
     }
 
     /* ── Hint ── */
-    #rideHint {
-      position:relative; margin:8px 0; padding:12px 50px; min-height:44px;
-      box-sizing:border-box; width:100%; min-width:0; border-radius:10px;
-      background:#253140; color:#E2E8F0; border:1px solid transparent;
-      font-size:13px; line-height:1.4; text-align:center; overflow-wrap:anywhere;
-    }
+    #rideHint { margin:6px 0; font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+    #actionHintHome:has(> #rideHint[hidden]), #actionHintHome:empty,
     #rideHint[hidden], #startSearchMessage, #targetSearchMessage { display:none; }
-    body.theme-light #rideHint { background:#EEF3F7; color:#334155; }
-    #rideHint.error { background:#422c34; color:#fecaca; border-color:#a4545e; }
-    body.theme-light #rideHint.error { background:#fef2f2; color:#991b1b; border-color:#d98f8f; }
-    #rideHint #rideHintClose {
-      position:absolute; top:0; right:0; width:44px; min-width:44px; min-height:44px;
-      height:44px; padding:0; margin:0; border:0; border-radius:8px;
-      background:transparent; color:inherit; font:inherit; font-size:22px; line-height:1;
-    }
-    #rideHint #rideHintClose:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
-    #rideHint #rideHintClose:hover { background:rgba(128,128,128,.15); }
-
+    #rideHint.error { color:var(--guide-red); }
+    #plaetze::placeholder { color:var(--fg); opacity:1; }
 
     /* ── Log ── */
     .log {
@@ -1645,7 +1632,9 @@
       visibility: hidden;
     }
     .driver-departure-status[hidden] {
-      display: none;
+      display: block;
+      visibility: hidden;
+      min-height: 1.25em;
     }
     .driver-departure-block .time-input-wrap {
       display: flex;
@@ -1836,7 +1825,8 @@
       text-align: left;
     }
     .driver-seats-price-status[hidden] {
-      display: none;
+      display: block;
+      visibility: hidden;
     }
     .driver-seats-price-block .seat-price-input-wrap {
       display: flex;
@@ -2162,7 +2152,8 @@
 #driverGpsLocationBlock{box-sizing:border-box;width:100%;min-width:0;display:block;gap:normal;margin:12px 0 10px;padding:13px 14px;border-radius:8px;background:rgba(17,24,37,.5);border:1px solid rgba(255,255,255,.08);box-shadow:none;font-family:system-ui,sans-serif}
 #driverGpsLocationBlock #driverGpsLocationTitle{font-size:16px;font-weight:700;line-height:1.25;margin:0 0 10px;text-align:center;letter-spacing:normal}
 #driverGpsLocationBlock #driverGpsActiveStatus{color:#4ade80;font-size:14px;font-weight:700;line-height:1.25;margin:0 0 4px;text-align:left}
-#driverGpsLocationBlock #driverGpsActiveStatus[hidden],#driverGpsLocationBlock #btnStartGpsStateText[hidden]{display:none!important}
+#driverGpsLocationBlock #driverGpsActiveStatus[hidden]{display:block!important;visibility:hidden;min-height:1.25em}
+#driverGpsLocationBlock #btnStartGpsStateText[hidden]{display:none!important}
 #driverGpsLocationBlock .driver-gps-location-label{font-size:16px;font-weight:700;line-height:1.25;color:#eaf0ff;margin:0 0 8px;text-align:left}
 #driverGpsLocationBlock #btnStartGps{width:100%;min-width:0;min-height:60px;height:auto;padding:10px 18px;margin:0;border-radius:12px;font-family:Arial;font-size:14px;font-weight:600;gap:5px;color:#eaf0ff;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);box-shadow:0 0 0 rgba(255,255,255,0)}
 #driverGpsLocationBlock #btnStartGps .driver-start-btn-main{font-size:14px;font-weight:700;line-height:1.25;color:inherit}
@@ -2187,11 +2178,24 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
 #driverStartPointBlock #driverStartGpsChoice{display:flex;flex-direction:column;gap:8px;min-width:0}
 #driverStartPointBlock #driverStartGpsChoice .driver-start-option-title{text-align:left}
 #driverStartPointBlock #driverStartGpsStatus{color:#4ade80;font-size:14px;font-weight:700;line-height:1.25;margin:0 0 4px;text-align:left}
-#driverStartPointBlock #driverStartGpsStatus[hidden],#driverStartPointBlock #btnUseGpsStart .driver-start-btn-sub[hidden]{display:none!important}
+#driverStartPointBlock #driverStartGpsStatus[hidden]{display:block!important;visibility:hidden}
+#driverStartPointBlock #btnUseGpsStart .driver-start-btn-sub[hidden]{display:none!important}
 #driverStartPointBlock #btnUseGpsStart{border-radius:12px;font-family:Arial;font-size:14px}
 #driverStartPointBlock #btnUseGpsStart.active-pax{border-color:rgba(74,222,128,.62);box-shadow:0 0 0 1px rgba(74,222,128,.14)}
 #driverStartPointBlock #btnUseGpsStart .driver-start-btn-sub{color:#4ade80}
 #driverStartPointBlock #btnUseGpsStart.active-pax .driver-start-btn-sub{font-size:14px;font-weight:700;line-height:1.25;margin-top:-3px}
+/* Shared validation: keep existing field geometry and keyboard treatment. */
+body{--guide-red:#ff9090}
+body.theme-light{--guide-red:#ad182b}
+body .guide-invalid{
+  border-color:var(--guide-red)!important;
+  box-shadow:inset 0 0 0 2px var(--guide-red)!important;
+}
+body .guide-note{
+  display:block;color:var(--guide-red);font:700 14px/1.35 system-ui,sans-serif;
+  text-align:left;overflow-wrap:anywhere;grid-column:1/-1;min-width:0;
+}
+.guide-sr{position:fixed!important;top:0;left:0;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 </style>
 <meta name="ecoride-ui-release" content="auftrag08n4-order-idempotency-20261121-isolated-r1">
 </head>
@@ -2453,7 +2457,7 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
                 <span class="driver-seats-price-status" id="driverSeatsPriceStatus" hidden>aktiv</span>
                 <label class="departure-field-label" for="plaetze">Sitzplätze</label>
                 <div class="seat-price-input-wrap">
-                  <input id="plaetze" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="0" />
+                  <input id="plaetze" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" />
                   <span class="driver-seats-price-active-text" id="driverSeatsActiveText" aria-hidden="true">aktiv</span>
                 </div>
               </div>
@@ -2474,16 +2478,6 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
             <div class="driver-start-option-title">Auswahl</div>
             <button id="btnSeatsPriceResetLocal" class="btn-secondary driver-choice-btn driver-start-reset-btn" type="button" aria-label="Sitzplätze und Preis löschen">
               <span class="driver-start-btn-main">Löschen</span>
-            </button>
-          </div>
-        </section>
-
-        <section id="driverWakeOptionBlock" class="driver-wake-block" aria-labelledby="driverWakeOptionTitle">
-          <div class="driver-wake-main">
-            <div id="driverWakeOptionTitle" class="driver-start-option-title">Zusatzoption</div>
-            <button id="btnWake" class="btn-secondary driver-wake-choice" type="button" role="switch" aria-checked="false" aria-pressed="false" aria-label="Bildschirm wach halten einschalten">
-              <span class="driver-start-btn-main">Bildschirm wach halten</span>
-              <span class="driver-start-btn-sub" id="btnWakeStateText">AUS</span>
             </button>
           </div>
         </section>
@@ -2511,7 +2505,6 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
 
         <div id="actionHintHome"><div id="rideHint" role="status" aria-live="polite" aria-atomic="true" hidden>
           <span id="rideHintText"></span>
-          <button id="rideHintClose" type="button" aria-label="Hinweis schließen">×</button>
         </div></div>
 
         <section id="rideSection" class="driver-offer-block" aria-labelledby="driverOfferTitle">
@@ -2546,6 +2539,16 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
           </div>
           <div class="driver-start-option driver-ride-action" hidden>
             <button id="btnPlanNewAfterExpired" class="btn-primary" type="button" hidden>Neue Fahrt planen</button>
+          </div>
+        </section>
+
+        <section id="driverWakeOptionBlock" class="driver-wake-block" aria-labelledby="driverWakeOptionTitle">
+          <div class="driver-wake-main">
+            <div id="driverWakeOptionTitle" class="driver-start-option-title">Zusatzoption</div>
+            <button id="btnWake" class="btn-secondary driver-wake-choice" type="button" role="switch" aria-checked="false" aria-pressed="false" aria-label="Bildschirm wach halten einschalten">
+              <span class="driver-start-btn-main">Bildschirm wach halten</span>
+              <span class="driver-start-btn-sub" id="btnWakeStateText">AUS</span>
+            </button>
           </div>
         </section>
 
@@ -2678,7 +2681,94 @@ body.theme-light #driverGpsLocationBlock #btnStartGps:focus-visible{box-shadow:0
   <!-- Lokale Keys: config.js wird nicht in Git eingecheckt -->
   <script src="config.js"></script>
 
-  <script>function protocolPresentation(){
+  <span id="guideRequired" class="guide-sr">Pflichtangabe fehlt oder ist ungültig.</span>
+  <span id="guideLive" class="guide-sr" role="status" aria-live="polite" aria-atomic="true"></span>
+  <script>
+// Validation and real errors are independent; neither changes the domain model.
+const guideStates = new WeakMap();
+let guideSerial = 0, guideCycle = null, guideFrame = 0;
+function guideNode(id) {
+  return typeof id === 'string' ? document.getElementById(id) : id;
+}
+function guideState(node) {
+  if (!guideStates.has(node)) guideStates.set(node, {required:false, note:null});
+  return guideStates.get(node);
+}
+function guideDescribe(node, key, on) {
+  const ids = (node.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+  if (ids.includes(key) === on) return;
+  const value = on ? [...ids,key] : ids.filter(id => id !== key);
+  if (value.length) node.setAttribute('aria-describedby',value.join(' '));
+  else node.removeAttribute('aria-describedby');
+}
+function guidePaint(node,state) {
+  const invalid = state.required || !!state.note;
+  node.classList.toggle('guide-invalid',invalid);
+  const control = node.querySelector('input:not([type=hidden]),select') || node;
+  if (invalid) {
+    if (control.getAttribute('aria-invalid') !== 'true') control.setAttribute('aria-invalid','true');
+  } else control.removeAttribute('aria-invalid');
+  guideDescribe(control,'guideRequired',state.required);
+  if (state.note) guideDescribe(control,state.note.id,true);
+}
+function guideMark(id,on) {
+  const node = guideNode(id);
+  if (!node) return;
+  const state = guideState(node);
+  if (state.required === !!on) return;
+  state.required = !!on;
+  guidePaint(node,state);
+}
+function guideError(id,text,jump=false) {
+  const node = guideNode(id);
+  if (!node) return;
+  const state = guideState(node);
+  if (text) {
+    if (!state.note) {
+      state.note = document.createElement('div');
+      state.note.className = 'guide-note';
+      state.note.id = 'guideNote' + (++guideSerial);
+      state.note.setAttribute('role','status');
+      state.note.setAttribute('aria-live','polite');
+      node.after(state.note);
+    }
+    if (state.note.textContent !== text) state.note.textContent = text;
+  } else if (state.note) {
+    guideDescribe(node.querySelector('input:not([type=hidden]),select') || node,state.note.id,false);
+    state.note.remove();
+    state.note = null;
+  } else return;
+  guidePaint(node,state);
+  if (jump && text) guideScroll(node);
+}
+function guideScroll(node) {
+  cancelAnimationFrame(guideFrame);
+  guideFrame = requestAnimationFrame(() => {
+    const sheet = node.closest('#sheet-content,#panelBody');
+    if (!sheet || !node.getClientRects().length || document.hidden || !sheet.clientHeight) return;
+    if (sheet.id === 'sheet-content' ? isRouteSelectionLocked() : hasOwnPassengerRequest()) return;
+    const rect = node.getBoundingClientRect(), box = sheet.getBoundingClientRect();
+    const bottom = guideStates.get(node)?.note?.getBoundingClientRect().bottom || rect.bottom;
+    const height = Math.min(box.bottom,window.visualViewport?.height || innerHeight) - box.top;
+    if (height <= 0) return;
+    const pad = Math.max(8,(height - (bottom - rect.top))/2);
+    sheet.scrollTo({top:sheet.scrollTop + rect.top - box.top - pad,
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
+}
+function guideNext(action,ids) {
+  const nodes = ids.map(guideNode).filter(n => n?.getClientRects().length);
+  if (!nodes.length) { guideCycle = null; return; }
+  const last = guideCycle?.action === action ? guideCycle.node : null;
+  const node = last && nodes.find(n => n !== last && (last.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)) || nodes[0];
+  guideCycle = {action,node};
+  const label = node.querySelector('input,select')?.labels?.[0]?.textContent || node.getAttribute('aria-label') ||
+    node.querySelector('h2,h3,[role=heading],.driver-start-title,.pax-acc-label')?.textContent ||
+    node.previousElementSibling?.textContent?.trim().slice(0,55) || 'Eingabe';
+  document.getElementById('guideLive').textContent = label.trim() + ': Bitte prüfen. ' + (nodes.indexOf(node)+1) + ' von ' + nodes.length;
+  guideScroll(node);
+}
+function protocolPresentation(){
  const box=document.getElementById('ecoCheckin');if(!box)return;
  for(const e of box.querySelectorAll('[data-eta-pickup]'))protocolText(e,e.textContent.replace(/^Bis Abholung:/,'Bis Treffpunkt:'));const fare=document.getElementById('personalRideSeats');if(fare?.textContent==='1 freie Plätze')protocolText(fare,'1 freier Platz');
  const rows=protocolRows(),own=TRIP_ROLE==='passenger'?rows.find(r=>r.role==='passenger'&&r.request_id===paxOwnRideModel()?.request?.id):null;
@@ -2786,20 +2876,24 @@ function shortDriverRequestUi(){if(TRIP_ROLE!=='driver')return;for(const n of tr
  for(const b of document.querySelectorAll('button[data-short-request]')){const n=tripProtocol.nodes.get(b.dataset.shortRequest);b.disabled=!n||!shortDriverReady(n)||!n.shortConfirm.checked||n.shortConfirm.dataset.proof!==n.shortDisplay?.signature||!!shortUi.pending||!!v3View.pending||!!tripProtocol.commandSlot;}}
 function shortReason(reason){return ({SHORT_TIME_EXPIRED:'Zeitfenster für diese Anfrage abgelaufen.',WALK_UNREACHABLE:'Treffpunkt zu Fuß nicht mehr rechtzeitig erreichbar.',DRIVER_UNREACHABLE:'Fahrer erreicht diesen Termin nicht rechtzeitig.',CONTRACT_CHANGED:'Gebundene Auswahl geändert; neue Auswahl erforderlich.',MODE_CHANGED:'Buchungsart geändert; neue Auswahl erforderlich.',REGULAR_MODE_EXPIRED:'Reguläres Erstbuchungsfenster abgelaufen; bitte neu auswählen.',SHORT_WITHDRAWN:'Anfrage bewusst zurückgenommen.',DECLINED:'Anfrage abgelehnt.'})[reason]||'Anfrage beendet.';}
 function shortInstallBeforeShortR4(){if(TRIP_ROLE==='passenger'){document.getElementById('shortBookingConfirm')?.addEventListener('change',e=>{const s=shortUi.selection&&shortSelection(shortUi.selection.ride);if(s&&!e.currentTarget.disabled)s.confirmed=e.currentTarget.checked;});document.getElementById('shortBookingRefresh')?.addEventListener('click',()=>{const s=shortUi.selection&&shortSelection(shortUi.selection.ride),result=s&&paxRideResults.find(r=>String(r.rideId)===s.ride);if(result)void shortCheck(result);});}else document.getElementById('shortPublishCheck')?.addEventListener('click',()=>void shortPublishCheck());}
-function shortInstall(){shortInstallBeforeShortR4();const c=document.getElementById('shortBookingConfirm');if(c&&!c.dataset.shortR4){c.dataset.shortR4='true';c.addEventListener('change',()=>shortPaint());}if(TRIP_ROLE==='driver'){const section=document.getElementById('rideSection');if(section&&!section.dataset.publishUi){section.dataset.publishUi='true';document.getElementById('shortPublishConfirm')?.addEventListener('change',()=>shortPublishPaint());const ids=new Set(['startLat','startLng','zielLat','zielLng','plaetze','preis','abfahrtDatum','abfahrtZeit']);for(const t of ['input','change'])document.getElementById('sheet-content')?.addEventListener(t,e=>{if(ids.has(e.target?.id)){shortUi.publishRevision=(shortUi.publishRevision||0)+1;shortUi.driverQuote=null;shortUi.publishError='';document.getElementById('shortPublishConfirm').checked=false;shortPublishPaint();}},true);}}}
+function shortInstall(){shortInstallBeforeShortR4();const c=document.getElementById('shortBookingConfirm');if(c&&!c.dataset.shortR4){c.dataset.shortR4='true';c.addEventListener('change',()=>shortPaint());}if(TRIP_ROLE==='driver'){const section=document.getElementById('rideSection');if(section&&!section.dataset.publishUi){section.dataset.publishUi='true';document.getElementById('shortPublishConfirm')?.addEventListener('change',()=>{shortPublishPaint();syncDriverRequired();});const ids=new Set(['startLat','startLng','zielLat','zielLng','plaetze','preis','abfahrtDatum','abfahrtZeit']);for(const t of ['input','change'])document.getElementById('sheet-content')?.addEventListener(t,e=>{if(ids.has(e.target?.id)){shortUi.publishRevision=(shortUi.publishRevision||0)+1;shortUi.driverQuote=null;shortUi.publishError='';document.getElementById('shortPublishConfirm').checked=false;shortPublishPaint();}},true);}}}
 function shortPublishKey(){const r=buildRidePayload('angeboten'),route=availableRoutes.find(r=>r.routeId===selectedRouteId);return JSON.stringify([protocolContext(),r.payload,selectedRouteId,route?.distanceM,route?.roadDistanceVerified]);}
 function shortPublishCurrent(){const q=shortUi.driverQuote;try{return !!q&&q.client===sb&&protocolCurrent(q.context)&&!activeRideId&&!authV1Checking&&q.revision===shortUi.publishRevision&&q.key===shortPublishKey()&&['regular','short'].includes(q.quote?.mode)&&q.quote.quote_only===true;}catch(_){return false;}}
 function shortPublishFocus(){const section=document.getElementById('shortPublish'),c=document.getElementById('shortPublishConfirm'),summary=document.getElementById('shortPublishSummary');if(!section||section.hidden)return;section.scrollIntoView({block:'center'});(c&&!c.disabled?c:summary)?.focus({preventScroll:true});}
 async function shortPublishCheck(){
  if(TRIP_ROLE!=='driver'||shortUi.pending||tripProtocol.commandSlot||activeRideId)return;
+ if(!canAttemptRideAction('offer') || attemptDriverRequired('offer','quote'))return;
  shortPublishPaint();const o={context:protocolContext(),client:sb,revision:shortUi.publishRevision,key:null};
+ clearDriverError('quote');clearDriverError('offer');
  shortUi.driverQuote=null;shortUi.publishError='';shortUi.pending=o;shortPublishPaint();
  try{const issues=collectActionPrerequisites('offer');if(issues.length){shortUi.publishError=prerequisiteText(issues);return;}o.key=shortPublishKey();const r=buildRidePayload('angeboten'),q=await shortRpc('ecoride_publish_quote_v2',{p_at:r.abfahrtZeit},o.context);
  if(o.client!==sb||!protocolCurrent(o.context)||o.revision!==shortUi.publishRevision||o.key!==shortPublishKey()||activeRideId)return;
  if(!['short','regular'].includes(q?.mode)||q.quote_only!==true)throw shortError('UNCONFIRMED');
  shortUi.driverQuote={...o,quote:q};
- }catch(e){if(o.client===sb&&protocolCurrent(o.context)&&o.revision===shortUi.publishRevision)shortUi.publishError=shortMessage(e);}
- finally{if(shortUi.pending===o)shortUi.pending=null;shortPublishPaint();if(o.client===sb&&protocolCurrent(o.context))shortPublishFocus();}
+ }catch(e){if(o.client===sb&&protocolCurrent(o.context)&&o.revision===shortUi.publishRevision){
+   driverFieldError('quote',el('shortPublishCheck'),'Angebotsart konnte nicht geprüft werden. Bitte erneut versuchen.',true);
+ }}
+ finally{if(shortUi.pending===o)shortUi.pending=null;shortPublishPaint();if(o.client===sb&&protocolCurrent(o.context)&&o.revision===shortUi.publishRevision&&shortPublishCurrent()&&!document.hidden)shortPublishFocus();}
 }
 async function shortPublishRpc(args){if(shortUi.pending||tripProtocol.commandSlot)throw shortError('BUSY');if(args.p_existing_ride_id)return sb.rpc('ecoride_publish_ride_v1',args);shortPublishPaint();const q=shortUi.driverQuote;if(!shortPublishCurrent()||!document.getElementById('shortPublishConfirm')?.checked)throw shortError('Buchungsart zuerst prüfen und ausdrücklich bestätigen.');if(q.quote.mode==='regular')return sb.rpc('ecoride_publish_ride_v1',args);return sb.rpc('ecoride_short_publish_v1',{p_start:[args.p_start_lng,args.p_start_lat],p_target:[args.p_ziel_lng,args.p_ziel_lat],p_route:args.p_route_punkte,p_seats:args.p_plaetze,p_price:args.p_preis,p_at:args.p_departure_time,p_key:args.p_operation_key,p_confirm_mode:'short'});}
 document.addEventListener('DOMContentLoaded',shortInstall);
@@ -2810,8 +2904,8 @@ function shortPublishPaint(){
  if(TRIP_ROLE!=='driver')return;const section=document.getElementById('shortPublish');if(!section)return;const c=document.getElementById('shortPublishConfirm'),check=document.getElementById('shortPublishCheck'),summary=document.getElementById('shortPublishSummary');
  const own=!!authUser?.id&&!authV1Checking&&!activeRideId;section.hidden=!own;
  let key=null;try{if(own)key=shortPublishKey();}catch(_){}
- if(shortUi.publishInputKey!==key){shortUi.publishInputKey=key;shortUi.publishRevision=(shortUi.publishRevision||0)+1;shortUi.driverQuote=null;shortUi.publishError='';c.checked=false;}
- if(!own){shortUi.driverQuote=null;c.checked=false;c.disabled=true;return;}
+ if(shortUi.publishInputKey!==key){clearDriverError('quote');clearDriverError('offer');shortUi.publishInputKey=key;shortUi.publishRevision=(shortUi.publishRevision||0)+1;shortUi.driverQuote=null;shortUi.publishError='';c.checked=false;}
+ if(!own){shortUi.driverQuote=null;c.checked=false;c.disabled=true;clearDriverError('quote');if(!authUser?.id || !hasConfirmedRideStatus('angeboten'))clearDriverError('offer');clearDriverError('past');return;}
  const current=shortPublishCurrent(),busy=!!shortUi.pending||!!tripProtocol.commandSlot,q=shortUi.driverQuote;
  if(!current){shortUi.driverQuote=null;c.checked=false;}c.disabled=!current||busy;check.disabled=busy;check.textContent=busy?'Angebotsart wird geprüft…':current?'Angebotsart erneut prüfen':'Angebotsart prüfen';
  protocolText(summary,shortUi.publishError||(busy?'Angebotsart wird geprüft – noch nicht veröffentlicht.':current?(q.quote.mode==='short'?'Kurzfristiges Angebot: Fahrerbereitschaft bewusst bestätigen. Veröffentlichen ist kein Fahrtstart.':'Reguläres Angebot: Fahrer-Check-in separat erforderlich. Bitte die Angebotsart bestätigen und danach Fahrt anbieten.'):'Vor einem neuen Angebot die serverseitige Angebotsart prüfen.'));
@@ -3105,7 +3199,65 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       return { scope, origin, need, severity, token };
     }
 
+    // Field errors have independent lifetimes; stale requests still use the original guards.
+    const driverErrorNodes = new Map();
+    function driverFieldError(scope, node, text, jump = false) {
+      const previous = driverErrorNodes.get(scope);
+      if (previous && (!text || node !== previous)) {
+        guideError(previous, '');
+        driverErrorNodes.delete(scope);
+      }
+      if (!node || !text) return;
+      driverErrorNodes.set(scope, node);
+      guideError(node, text, !!jump && appState !== 'ride' && document.visibilityState === 'visible');
+    }
+    function clearDriverError(scope) {
+      driverFieldError(scope, null, '');
+    }
+    function syncDriverConnectionNotice(event) {
+      driverFieldError('network', document.querySelector('.driver-brand-title'),
+        (event ? event.type === 'offline' : navigator.onLine === false) ? 'Offline. Bitte Verbindung prüfen.' : '');
+    }
+    function showDriverFieldError(context, msg) {
+      const {scope, token} = context;
+      if (context.severity !== 'error') return false;
+      const jump = !!token && acceptsActionHint(token);
+      if (['ride-start', 'ride-end'].includes(scope) && String(msg).includes('Onlineverbindung')) {
+        syncDriverConnectionNotice();
+        return true;
+      }
+      switch (scope) {
+        case 'gps':
+          driverFieldError(scope, el('btnStartGps'), msg, jump);
+          return true;
+        case 'start-search':
+        case 'target-search': {
+          const field = el(scope.split('-')[0] + 'SearchInput');
+          const noMatch = msg === 'Keine Adresse gefunden.';
+          driverFieldError(scope, field.parentElement, noMatch ? msg :
+            'Adresssuche fehlgeschlagen. Bitte erneut versuchen.', jump && (!token?.typing || document.activeElement===field));
+          return true;
+        }
+        case 'route':
+          driverFieldError(scope, el('btnRoutePreview'), 'Route konnte nicht berechnet werden. Bitte erneut versuchen.', jump);
+          return true;
+        case 'offer':
+          if (navigator.onLine === false) {
+            syncDriverConnectionNotice();
+            if (jump && appState !== 'ride' && document.visibilityState === 'visible')
+              guideNext('driver-offline', [document.querySelector('.driver-brand-title')]);
+          } else {
+            driverFieldError(scope, el('btnRideOffer'), String(msg).startsWith('Stornierung')
+              ? 'Stornierung nicht bestätigt. Bitte Fahrtstatus prüfen.'
+              : 'Speichern nicht bestätigt. Bitte Fahrtstatus prüfen.', jump);
+          }
+          return true;
+        default: return false;
+      }
+    }
+
     function beginActionHint(scope) {
+      clearDriverError(scope);
       if (activeActionHint?.scope === scope) clearActionHintDisplay();
       return { scope, revision: ++actionHintRevision, epoch: actionHintEpochs[scope] || 0 };
     }
@@ -3128,6 +3280,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
     }
 
     function invalidateActionHints(scopes, preserveUnmetNeed = false) {
+      for (const scope of scopes) if (scope !== 'gps') clearDriverError(scope);
       for (const scope of scopes) actionHintEpochs[scope] = (actionHintEpochs[scope] || 0) + 1;
       if (activeActionHint && scopes.includes(activeActionHint.scope)
         && !(preserveUnmetNeed && activeActionHint.need && !actionHintNeedResolved(activeActionHint.need))) clearActionHintDisplay();
@@ -3219,8 +3372,12 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
 
     function showHint(msg, context) {
       if (!context || !acceptsActionHint(context.token)) return;
+      if (context.kind === 'loading' && ['start-search','target-search'].includes(context.scope)) return;
+      if (context.action && ['route', 'offer'].includes(context.action)
+          && !context.issues.some(issue => ['profile','auth','ride-lock','busy','auth-checking','route-edit'].includes(issue.key))) return;
+      if (showDriverFieldError(context, msg)) return;
       if (context.kind === 'sync' && activeActionHint && activeActionHint.scope !== 'driver-sync') return;
-      if (context.kind === 'loading' && activeActionHint?.action) return;
+
       if (context.action) msg = prerequisiteText(context.issues);
       if (!msg) return hideHint(context);
       // Background freshness presentation must not invalidate an in-flight action token.
@@ -3253,25 +3410,15 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       clearActionHintDisplay();
     }
 
-    function closeActionHint(event) {
-      driverSyncHintClosedKey = getDriverSyncHintKey();
-      const origin = el(activeActionHint?.origin);
-      ++actionHintRevision;
-      clearActionHintDisplay();
-      if (event.detail === 0) {
-        const fallback = authUser?.id ? el(appState === 'ride' ? 'btnRideStop' : 'authV1Logout') : el('authV1Login');
-        const target = isActionHintControlVisible(origin) && !origin.disabled ? origin : fallback;
-        if (target && !target.disabled) target.focus({ preventScroll: true });
-      }
-    }
-
     // Search messages share the same live region; legacy IDs stay empty/hidden.
     function setStartSearchMessage(text, context) {
+      if (!text && context.scope === 'start-search' && acceptsActionHint(context.token)) clearDriverError(context.scope);
       if (text) showHint(text, context);
       else hideHint({ ...context, transientOnly: true });
     }
 
     function setTargetSearchMessage(text, context) {
+      if (!text && context.scope === 'target-search' && acceptsActionHint(context.token)) clearDriverError(context.scope);
       if (text) showHint(text, context);
       else hideHint({ ...context, transientOnly: true });
     }
@@ -3370,6 +3517,62 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       if (status === 'angeboten' && hasConfirmedRideStatus('angeboten')) return appState === 'idle' || appState === 'tracking';
       if (status !== 'entwurf') return false;
       return (appState === 'tracking' || (action === 'offer' && appState === 'idle')) && !isRouteSelectionLocked();
+    }
+
+    const driverRequired = new Map();
+    let driverRequiredAction = null;
+
+    function clearDriverRequired(...keys) {
+      for (const key of keys.length ? keys : driverRequired.keys()) {
+        if (!driverRequired.has(key)) continue;
+        guideMark(driverRequired.get(key), false);
+        driverRequired.delete(key);
+      }
+    }
+
+    function syncDriverRequired() {
+      if (!driverRequired.size) return;
+      if (!authUser?.id || activeRideId || appState === 'ride') return clearDriverRequired();
+      const missing = new Set(collectActionPrerequisites(driverRequiredAction).map(item => item.key));
+      if (driverRequired.has('confirm') && shortPublishCurrent() && !el('shortPublishConfirm').checked) missing.add('confirm');
+      for (const key of driverRequired.keys()) {
+        if (!missing.has(key)) clearDriverRequired(key);
+      }
+    }
+
+    function attemptDriverRequired(action, cursor = action) {
+      if (activeRideId || appState === 'ride' || !authUser?.id || authV1Checking) return false;
+      const issues = collectActionPrerequisites(action);
+      const missing = new Set(issues.map(item => item.key));
+      if (action === 'offer' && missing.has('time') && parseClockTime(el('abfahrtZeit').value)
+          && !missing.has('date') && !driverErrorNodes.has('past')) {
+        driverFieldError('past',el('abfahrtZeit').parentElement,'Abfahrt liegt in der Vergangenheit.');
+      }
+      const fields = {
+        start: el('startSearchInput').parentElement,
+        target: el('targetSearchInput').parentElement,
+        date: el('abfahrtDatum').parentElement,
+        time: el('abfahrtZeit').parentElement,
+        seats: el('plaetze').parentElement,
+        price: el('preis').closest('.seat-price-input-wrap'),
+        route: availableRoutes.length && el('routeCardsBlock').style.display !== 'none'
+          ? el('route-cards') : el('btnRoutePreview'),
+        confirm: el('shortPublishConfirm').parentElement
+      };
+      if (cursor === 'offer' && !issues.length && shortPublishCurrent() && !el('shortPublishConfirm').checked) missing.add('confirm');
+      driverRequiredAction = action;
+      for (const [key, node] of driverRequired) {
+        if (!missing.has(key) || fields[key] !== node) clearDriverRequired(key);
+      }
+      const ordered = [];
+      for (const [key, node] of Object.entries(fields)) {
+        if (!missing.has(key)) continue;
+        guideMark(node, true);
+        driverRequired.set(key, node);
+        ordered.push(node);
+      }
+      guideNext(cursor, ordered);
+      return ordered.length > 0;
     }
 
     function collectActionPrerequisites(action) {
@@ -3495,11 +3698,9 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       const missingInputs = issues.filter(issue => issue.kind === 'missing-input').map(issue => issue.text);
       const missingRoutePoints = issues.filter(issue => issue.action === 'route' && issue.kind === 'selection-missing' && ['start', 'target'].includes(issue.key));
       let inputsShown = false;
-      let routePointsShown = false;
       for (const issue of issues) {
         if (missingRoutePoints.length === 2 && missingRoutePoints.includes(issue)) {
-          if (!routePointsShown) sentences.push('Bitte wähle noch Start und Ziel aus.');
-          routePointsShown = true;
+          continue;
         } else if (issue.kind === 'missing-input') {
           if (!inputsShown) {
             const names = missingInputs.length > 1 ? missingInputs.slice(0, -1).join(', ') + ' und ' + missingInputs.at(-1) : missingInputs[0];
@@ -4176,6 +4377,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
     let selectedRouteId = null;
     let availableRoutes = []; // [{ routeId, label, coords, distanceM, durationS }]
     let routeRequestGeneration = 0;
+    let routePreviewPending = false;
 
     function bumpRouteRequestGeneration() {
       routeRequestGeneration += 1;
@@ -4221,7 +4423,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
 
     function syncRoutePlanningUi() {
       const btn = el('btnRoutePreview');
-      if (btn) btn.disabled = !canEditRoutePlanning();
+      if (btn) btn.disabled = routePreviewPending || !canEditRoutePlanning();
       const resetBtn = el('btnResetRouteSelection');
       if (resetBtn) resetBtn.disabled = !canResetRouteSelection();
     }
@@ -4267,7 +4469,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       syncActionHint();
       syncAutomaticRideTracking();
     }
-function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPublishPaint();}
+function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPublishPaint();syncDriverRequired();}
 
     // ── APP STATE MACHINE ─────────────────────────────
     function setState(newState) {
@@ -5310,6 +5512,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
 
     function resetRouteUi(deferUi = false) {
       invalidateActionHints(["route"], true);
+      routePreviewPending = false;
       bumpRouteRequestGeneration();
       availableRoutes = [];
       selectedRouteId = null;
@@ -5394,6 +5597,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         && isValidLatLng(lastPos?.coords?.latitude, lastPos?.coords?.longitude)
         && Number.isFinite(lastPos?.coords?.accuracy) && lastPos.coords.accuracy >= 0;
       const loading = button?.dataset.startSourceState === 'loading';
+      if (active || !authUser?.id) clearDriverError('gps');
       if (main) main.textContent = 'GPS-Standort übernehmen';
       if (status) { status.textContent = active ? 'aktiv' : ''; status.hidden = !active; }
       if (!button || !sub) return;
@@ -5700,6 +5904,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         showHint('Startpunkt kann für diese Fahrt gerade nicht zurückgesetzt werden. Startpunkt kann nur in einer unveröffentlichten Planung zurückgesetzt werden.', hintContext('start-reset', 'btnStartResetLocal', 'start-reset', 'info', null));
         return;
       }
+      clearDriverRequired('start');
       clearPlannedStartLocal();
       hideHint({ scopes: ['gps', 'start-search', 'start-marker', 'start-reset'] });
     }
@@ -5798,18 +6003,19 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       if (validDriverDropGps(lastPos)) { finish(); return; }
       if (!navigator.geolocation) {
         finish();
-        showHint('GPS nicht verfuegbar.', hintContext('gps', 'btnStartGps', null, 'error', token));
+        showHint('GPS ist nicht verfügbar.', hintContext('gps', 'btnStartGps', null, 'error', token));
         return;
       }
       setStartGpsButtonState('loading');
       const button = el('btnStartGps');
       if (button) button.disabled = true;
+      try {
       navigator.geolocation.getCurrentPosition(
         pos => {
           if (!current()) return;
           if (!validDriverDropGps(pos)) {
             finish();
-            showHint(getStartGpsFixProblem(pos) || 'GPS-Position nicht verfuegbar.', hintContext('gps', 'btnStartGps', null, 'error', token));
+            showHint(getStartGpsFixProblem(pos)?.replace('verfuegbar', 'verfügbar') || 'GPS-Position nicht verfügbar.', hintContext('gps', 'btnStartGps', null, 'error', token));
             return;
           }
           lastPos = pos;
@@ -5819,10 +6025,17 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         err => {
           if (!current()) return;
           finish();
-          showHint('GPS-Fehler: ' + err.message, hintContext('gps', 'btnStartGps', null, 'error', token));
+          showHint(err?.code === 1 ? 'Standortzugriff verweigert. Bitte GPS-Berechtigung prüfen.'
+            : err?.code === 3 ? 'GPS-Zeitüberschreitung. Bitte erneut versuchen.'
+            : 'GPS-Position konnte nicht ermittelt werden.', hintContext('gps', 'btnStartGps', null, 'error', token));
         },
         { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
       );
+      } catch (error) {
+        if (!current()) return;
+        finish();
+        showHint('GPS nicht verfügbar. Bitte Standortzugriff prüfen.', hintContext('gps','btnStartGps',null,'error',token));
+      }
     }
 
     function enableStartMarkerMode() {
@@ -5967,6 +6180,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         markPresentationAddressDraft('start');
         const actionHintToken = beginActionHint('start-search');
         const generation = bumpStartSelectionGeneration();
+        actionHintToken.typing = true;
         if (startMarkerMode) exitStartMarkerMode();
         const query = input.value.trim();
         const current = () => isCurrentStartSelectionGeneration(generation) && input.value.trim() === query;
@@ -5998,6 +6212,8 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
             const suggestions = await fetchStartSuggestions(query);
             if (!current()) return;
             renderStartSearchResults(suggestions);
+            if (!suggestions.length) return setStartSearchMessage('Keine Adresse gefunden.',
+              hintContext('start-search', 'startSearchInput', null, 'error', actionHintToken));
             setStartSearchMessage('', hintContext('start-search', 'startSearchInput', null, 'info', actionHintToken));
           } catch (err) {
             if (!current() || err?.name === 'AbortError') return;
@@ -6338,6 +6554,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         showHint('Ziel kann für diese Fahrt gerade nicht zurückgesetzt werden. Ziel kann nur in einer unveröffentlichten Planung zurückgesetzt werden.', hintContext('target-reset', 'btnTargetResetLocal', 'target-reset', 'info', null));
         return;
       }
+      clearDriverRequired('target');
       clearDestinationTargetLocal();
       hideHint({ scopes: ['target-search', 'target-marker', 'target-reset'] });
     }
@@ -6560,6 +6777,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         markPresentationAddressDraft('target');
         const actionHintToken = beginActionHint('target-search');
         const generation = bumpTargetSelectionGeneration();
+        actionHintToken.typing = true;
         if (targetMarkerMode) exitDestinationTargetMarkerMode();
         const query = input.value.trim();
         const current = () => isCurrentTargetSelectionGeneration(generation) && input.value.trim() === query;
@@ -6591,6 +6809,8 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
             const suggestions = await fetchTargetSuggestions(query);
             if (!current()) return;
             renderTargetSearchResults(suggestions);
+            if (!suggestions.length) return setTargetSearchMessage('Keine Adresse gefunden.',
+              hintContext('target-search', 'targetSearchInput', null, 'error', actionHintToken));
             setTargetSearchMessage('', hintContext('target-search', 'targetSearchInput', null, 'info', actionHintToken));
           } catch (err) {
             if (!current() || err?.name === 'AbortError') return;
@@ -6639,6 +6859,9 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     }
 
     function resetRideForm() {
+      guideCycle = null;
+      for (const scope of driverErrorNodes.keys()) if (scope !== 'network') clearDriverError(scope);
+      clearDriverRequired();
       chosenDepartureDate = '';
       departureDateTimeLocallyReset = false;
       el('driverId').value = '';
@@ -6653,7 +6876,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       }
       el('abfahrtZeit').value = '';
       el('abfahrtZeit').dataset.validDepartureTime = '';
-      el('plaetze').value = '0';
+      el('plaetze').value = '';
       el('preis').value = '0.00';
       seatsPricePriceTouched = false;
       el('stTrackDriver').textContent = '–';
@@ -6686,7 +6909,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     function canResetSeatsPriceOnly() {
       const seatsValue = el('plaetze')?.value || '';
       const priceValue = el('preis')?.value || '';
-      return canEditSeatsPriceControls() && (!/^0+$/.test(seatsValue) || !/^0+(?:[,.]0{1,2})?$/.test(priceValue));
+      return canEditSeatsPriceControls() && (seatsValue !== '' || !/^0+(?:[,.]0{1,2})?$/.test(priceValue));
     }
 
     function syncSeatsPriceResetButtonUi() {
@@ -6912,7 +7135,6 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       priceInput?.closest('.seat-price-input-wrap')?.classList.toggle('field-active', priceActive);
       const blockStatus = el('driverSeatsPriceStatus');
       if (blockStatus) {
-        blockStatus.textContent = bothActive ? 'aktiv' : '';
         blockStatus.hidden = !bothActive;
       }
       const seatsActiveText = el('driverSeatsActiveText');
@@ -6925,7 +7147,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     function clearSeatsPriceLocal(deferUi = false) {
       const seatsInput = el('plaetze');
       const priceInput = el('preis');
-      if (seatsInput) seatsInput.value = '0';
+      if (seatsInput) seatsInput.value = '';
       if (priceInput) priceInput.value = '0.00';
       seatsPricePriceTouched = false;
       syncSeatsPriceInputSnapshots(seatsInput);
@@ -6940,6 +7162,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         showHint('Sitzplätze und Preis können nur in einer unveröffentlichten Planung zurückgesetzt werden.', hintContext('seats', 'btnSeatsPriceResetLocal', 'seats-reset', 'info', null));
         return;
       }
+      clearDriverRequired('seats', 'price');
       clearSeatsPriceLocal();
     }
 
@@ -6956,7 +7179,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
       const dateActive = !!date && dateInput.value === chosenDepartureDate
         && date >= parseLocalDateInputValue(formatLocalDateInputValue(now));
       const pairActive = dateActive && isDepartureDateTimeUsable(now);
-      const timeActive = chosenDepartureDate ? pairActive : !!parseClockTime(timeInput.value);
+      const timeActive = chosenDepartureDate ? pairActive : !!parseClockTime(timeInput.value) && isDepartureDateTimeUsable(now);
       dateInput.closest('.time-input-wrap').classList.toggle('time-active', dateActive);
       timeInput.closest('.time-input-wrap').classList.toggle('time-active', timeActive);
       setPresentationHidden(el('driverDepartureStatus'), !pairActive);
@@ -6967,6 +7190,10 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
 
     function refreshDepartureDateTimeStatusUi() {
       syncDepartureDateTimeControlsUi();
+      if (canEditDepartureDateTimeControls() && !activeRideId && !driverErrorNodes.has('past')
+          && parseClockTime(el('abfahrtZeit').value) && !isDepartureDateTimeUsable()) {
+        driverFieldError('past',el('abfahrtZeit').parentElement,'Abfahrtszeit nicht mehr gültig.');
+      }
       syncActionHint();
     }
 
@@ -6980,6 +7207,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
     }
 
     function clearDepartureDateTimeLocal(deferUi = false) {
+      clearDriverError('past');
       chosenDepartureDate = '';
       departureDateTimeLocallyReset = false;
       const dateInput = el('abfahrtDatum');
@@ -7005,6 +7233,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         showHint('Datum und Uhrzeit können nur in einer unveröffentlichten Planung zurückgesetzt werden.', hintContext('departure', 'btnDepartureResetLocal', 'departure-reset', 'info', null));
         return;
       }
+      clearDriverRequired('date', 'time');
       clearDepartureDateTimeLocal();
     }
 
@@ -7149,7 +7378,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
           setDestinationTarget(Number(expiredRide.ziel_lng), Number(expiredRide.ziel_lat), 'saved', formatExistingRideTargetLabel(expiredRide));
         }
         restoreExistingRideRoute(expiredRide);
-        el('plaetze').value = String(Number.isFinite(Number(expiredRide.plaetze)) ? Number(expiredRide.plaetze) : 0);
+        el('plaetze').value = Number.isFinite(parseSeatCountStrictValue(expiredRide.plaetze)) ? String(expiredRide.plaetze) : '';
         if (Number.isFinite(Number(expiredRide.preis))) {
           el('preis').value = Number(expiredRide.preis).toFixed(2);
           seatsPricePriceTouched = true;
@@ -7187,6 +7416,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();shortPubli
         showHint('Routenauswahl kann nur in einer unveröffentlichten Planung zurückgesetzt werden.', hintContext('route', 'btnResetRouteSelection', 'route-reset', 'info', null));
         return;
       }
+      clearDriverRequired('route');
       resetRouteUi();
     }
 
@@ -7826,7 +8056,9 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
 
     // ── Routen berechnen ──────────────────────────────
     el('btnRoutePreview')?.addEventListener('click', async () => {
-        const actionHintToken = beginActionHint('route');
+      if (routePreviewPending) return;
+      const actionHintToken = beginActionHint('route');
+      if (canEditRoutePlanning() && attemptDriverRequired('route')) return;
       if (showActionPrerequisites('route', actionHintToken)) return;
       if (!canEditRoutePlanning()) {
         syncRoutePlanningUi();
@@ -7845,7 +8077,13 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       if (zLng<-180||zLng>180)      return showHint('Lng muss zwischen -180 und 180 liegen.', hintContext('route', 'btnRoutePreview', "target", 'info', actionHintToken));
 
       const btn = el('btnRoutePreview');
+      // A replacement calculation retires the old route and its publication approval.
       const routeGeneration = bumpRouteRequestGeneration();
+      routePreviewPending = true;
+      availableRoutes = [];
+      selectedRouteId = null;
+      shortPublishPaint();
+      renderSheetSummary();
       hideHint({ scope: 'route', token: actionHintToken });
       clearStartMarkerCameraFocus();
       clearTargetMarkerCameraFocus();
@@ -7856,6 +8094,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       if (resetBtn) resetBtn.disabled = !canResetRouteSelection();
 
       try {
+        clearRouteLines();
         const routes = await fetchOsrmRoutes(start.lng, start.lat, zLng, zLat);
         if (routeGeneration !== routeRequestGeneration || !canEditRoutePlanning()) return;
         // Label setzen
@@ -7867,15 +8106,18 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
         renderRouteCards();
         updateStartRideButton();
         applySheetState('open');
+        if (!routes.length) showHint('Keine Route gefunden.', hintContext('route', 'btnRoutePreview', null, 'error', actionHintToken));
         log(`${routes.length} Route(n) geladen`);
         renderRouteLines();
       } catch (e) {
         if (routeGeneration !== routeRequestGeneration || !canEditRoutePlanning()) return;
         log('Routen-Fehler: ' + e.message);
-        el('route-cards').innerHTML = "<div class='route-loading' hidden aria-hidden='true'>Fehler – bitte erneut versuchen.</div>";
+        el('route-cards').replaceChildren();
+        el('routeCardsBlock').style.display = 'none';
         showHint('Routenberechnung fehlgeschlagen: ' + e.message, hintContext('route', 'btnRoutePreview', null, 'error', actionHintToken));
       } finally {
         if (routeGeneration === routeRequestGeneration) {
+          routePreviewPending = false;
           btn.textContent = 'Routen berechnen';
           updateStartRideButton();
         }
@@ -7954,6 +8196,8 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       const parsedDate = parseLocalDateInputValue(dateValue);
       const todayDate = parseLocalDateInputValue(today);
       if (!parsedDate || (todayDate && parsedDate.getTime() < todayDate.getTime())) {
+        if (parsedDate && !activeRideId) driverFieldError('past', dateInput.closest('.time-input-wrap'),
+          'Datum liegt in der Vergangenheit. Eingabe verworfen.', true);
         if (dateInput) dateInput.value = dateInput.dataset.validDepartureDate || (departureDateTimeLocallyReset ? '' : today);
         if (showMessage) syncActionHint();
         return false;
@@ -7968,6 +8212,8 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       const nowMinute = new Date(now);
       nowMinute.setSeconds(0, 0);
       if (!dateTime || dateTime.getTime() < nowMinute.getTime()) {
+        if (dateTime && !activeRideId) driverFieldError('past', timeInput.closest('.time-input-wrap'),
+          'Abfahrt liegt in der Vergangenheit. Eingabe verworfen.', true);
         if (dateInput) dateInput.value = dateInput.dataset.validDepartureDate || (departureDateTimeLocallyReset ? '' : today);
         timeInput.value = timeInput.dataset.validDepartureTime || '';
         if (showMessage) syncActionHint();
@@ -8332,7 +8578,9 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
 
     async function offerRide() {
       let actionHintToken = beginActionHint('offer');
-      if (!canAttemptRideAction('offer') || showActionPrerequisites('offer', actionHintToken)) return;
+      if (!canAttemptRideAction('offer')) return;
+      if (!hasConfirmedRideStatus('angeboten') && attemptDriverRequired('offer')) return;
+      if (showActionPrerequisites('offer', actionHintToken)) return;
       if (appState !== 'tracking') return;
       if(!hasConfirmedRideStatus('angeboten')){shortPublishPaint();if(!shortPublishCurrent()){await shortPublishCheck();return;}if(!el('shortPublishConfirm')?.checked){shortPublishFocus();return;}}
       const btn = el('btnRideOffer');
@@ -8865,7 +9113,9 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       hideHint({ scope: 'ride-start', token });
       try {
         const ride = buildRidePayload('aktiv');
+        token.readingGps = true;
         const pos = await acquireRideStartPosition(owner);
+        token.readingGps = false;
         if (!pos || !isCurrentRideActionUi(owner) || !isCurrentGpsTrackingGuard(owner.gpsGuard)
           || !hasConfirmedRideStatus('angeboten') || appState !== 'tracking') return;
         lastPos = pos;
@@ -8903,6 +9153,12 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
           return;
         }
         if (error?.code === '22023' && String(error?.message || '').includes('GPS_SENDER_CONTRACT')) error = { ...error, message: 'Diese Fahrer-Version kann keine neue Fahrt starten. Bitte den freigegebenen aktuellen Sender verwenden. Eine bestehende Fahrt kann weiterhin beendet werden.' };
+        if (token.readingGps) {
+          showHint(error?.code === 1 ? 'Standortzugriff verweigert. Bitte GPS-Berechtigung prüfen.'
+            : 'Fahrtstart benötigt einen aktuellen GPS-Standort. Bitte erneut versuchen.',
+            hintContext('gps', 'btnStartGps', null, 'error', token));
+          return;
+        }
         const prefix = currentRideStartUncertainty() ? 'Fahrtstart ungeklärt. Automatischer Statusabgleich: ' : 'Fahrt konnte nicht gestartet werden: ';
         showHint(prefix + (error?.message || error), hintContext('ride-start', 'btnRideStart', currentRideStartUncertainty() ? 'ride-start-status' : null, 'error', token));
       } finally {
@@ -9250,6 +9506,9 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
     el('btnTargetMarker')?.addEventListener('click', enableDestinationTargetMarkerMode);
     el('btnTargetResetLocal')?.addEventListener('click', resetTargetPointOnly);
     el('btnDepartureResetLocal')?.addEventListener('click', resetDepartureDateTimeOnly);
+    for (const id of ['abfahrtDatum', 'abfahrtZeit']) {
+      el(id).addEventListener('input', () => clearDriverError('past'), true);
+    }
     const departureDateInput = el('abfahrtDatum');
     if (departureDateInput) {
       bindDepartureDateTimeInputWrap(departureDateInput);
@@ -9424,7 +9683,9 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       }
     });
 
-    el('rideHintClose').addEventListener('click', closeActionHint);
+    window.addEventListener('online', syncDriverConnectionNotice);
+    window.addEventListener('offline', syncDriverConnectionNotice);
+    syncDriverConnectionNotice();
     el('driverDiagnostics').addEventListener('toggle', positionActionHint);
     el('authV1Form').addEventListener('input', syncActionHint);
 
