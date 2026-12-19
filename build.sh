@@ -1,19 +1,24 @@
-#!/bin/bash
-# Build-Skript für Cloudflare Pages
-# Keys werden als Umgebungsvariablen gesetzt:
-#   MAPBOX_TOKEN
-#   SUPABASE_ANON_KEY
-# Die Supabase-URL ist öffentlich und fest eingebaut.
-
-set -e
-
-cp index.html index.out.html
-
-sed -i \
-  -e "s|MAPBOX_TOKEN_PLACEHOLDER|${MAPBOX_TOKEN}|g" \
-  -e "s|SUPABASE_KEY_PLACEHOLDER|${SUPABASE_ANON_KEY}|g" \
-  index.out.html
-
-mv index.out.html index.html
-
-echo "✅ Build fertig – Keys injiziert."
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+node <<'JS'
+const fs = require('node:fs');
+const fields = {
+  supabaseUrl: 'SUPABASE_URL',
+  supabaseAnonKey: 'SUPABASE_PUBLISHABLE_KEY',
+  mapboxToken: 'MAPBOX_TOKEN'
+};
+const missing = Object.values(fields).filter(name => !process.env[name]?.trim());
+if (missing.length) {
+  console.error('Fehlende Build-Variablen: ' + missing.join(', '));
+  process.exit(1);
+}
+const config = Object.fromEntries(Object.entries(fields).map(([field, name]) => [field, process.env[name]]));
+const json = JSON.stringify(config).replace(/[<\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+try {
+  fs.writeFileSync('config.js', 'window.ER_CONFIG = ' + json + ';\n');
+} catch {
+  console.error('config.js konnte nicht geschrieben werden.');
+  process.exit(1);
+}
+JS
