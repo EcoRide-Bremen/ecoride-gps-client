@@ -7443,6 +7443,39 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       return true;
     }
 
+    // A replay can return a different saved payload for the same operation.
+    // Never fill gaps from the submitted form, or silently drop broken route points.
+    function completeOwnRide(row, userId, key = null) {
+      if (!userId || typeof row?.id !== 'string' || !row.id.trim() ||
+          !isOwnRideStatusRow(row, row.id, userId) || row.driver_id !== userId ||
+          !isActiveRideStatus(row.status) || (key && row.auth_operation_key !== key)) return false;
+      const number = v => typeof v === 'number' || (typeof v === 'string' && /^-?\d+(?:\.\d+)?$/.test(v));
+      const valid = (lat,lng) => number(lat) && number(lng) && isValidLatLng(Number(lat),Number(lng));
+      const price = number(row.preis) ? parseSeatPriceStrictValue(row.preis, {allowHistoricalZero:true}) : NaN;
+      return number(row.plaetze) && Number.isInteger(+row.plaetze) && +row.plaetze>=1 && +row.plaetze<=8 &&
+        Number.isFinite(price) &&
+        typeof row.departure_time==='string' &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(row.departure_time) &&
+        Number.isFinite(Date.parse(row.departure_time)) &&
+        valid(row.start_lat,row.start_lng) && valid(row.ziel_lat,row.ziel_lng) &&
+        Array.isArray(row.route_punkte) && row.route_punkte.length>=2 &&
+        row.route_punkte.every(pt=>Array.isArray(pt) ? valid(pt[1],pt[0]) :
+          valid(pt?.lat ?? pt?.latitude,pt?.lng ?? pt?.lon ?? pt?.longitude));
+    }
+
+    function applyConfirmedPlanning(row) {
+      const previous = getCardConfirmedRide();
+      const changed = !previous || previous.id!==row.id || driverPlanningDifference(row) ||
+        ['start_lat','start_lng','ziel_lat','ziel_lng','departure_time','plaetze','preis']
+          .some(k=>previous[k]!==row[k]) ||
+        JSON.stringify(previous.route_punkte)!==JSON.stringify(row.route_punkte);
+      existingActiveRide = row;
+      activeRideId = row.id;
+      rideTrackingRecovery.data.conflict = '';
+      if (changed) restoreExistingRidePlanningState(row);
+      syncRestoredRideView(row);
+    }
+
     function restoreExistingRidePlanningState(ride, { showMessage = false } = {}) {
       if (!ride) return false;
       const startLat = Number(ride.start_lat);
@@ -7642,25 +7675,27 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
           markDriverDataStale('Der Fahrtstatus ist noch nicht eindeutig abgeglichen.', 'rides');
           return null;
         }
-        if (data && (!data.id || data.driver_user_id !== context.guard.userId)) {
-          markDriverDataStale('Fahrtstatus konnte keinem eigenen Angebot zugeordnet werden.', 'rides');
+        const pendingKey = pendingOfferKey(context.guard.userId);
+        const expected = options.offerProof;
+        const priorKey = activeRideId && data?.id===activeRideId ? existingActiveRide?.auth_operation_key : null;
+        if (data && (!completeOwnRide(data, context.guard.userId, pendingKey || priorKey) ||
+            (expected && (data.id!==expected.id || data.auth_operation_key!==expected.auth_operation_key ||
+              data.status!==expected.status)))) {
+          markDriverDataStale('Eigene Fahrt noch nicht vollständig bestätigt.', 'rides');
           updateStartRideButton();
           return null;
         }
-        const preserveLivePlanning = !!activeRideId && data && String(data.id) === String(activeRideId);
-        const difference = preserveLivePlanning ? driverPlanningDifference(data) : '';
-        existingActiveRide = data || null;
-        activeRideId = data ? data.id : null;
-        if (data?.auth_operation_key && data.auth_operation_key===pendingOfferKey())
-          forgetPendingOffer(context.guard.userId,data.auth_operation_key);
-        syncRideTrackingRecoveryBinding();
-        clearStaleRideTracking();
         if (data) {
           clearedExpiredRideIds.delete(getRideIdString(data));
-          if (!preserveLivePlanning) restoreExistingRidePlanningState(data);
-          syncRestoredRideView(data);
+          applyConfirmedPlanning(data);
+          if (pendingKey) forgetPendingOffer(context.guard.userId,pendingKey);
+        } else {
+          existingActiveRide = null;
+          activeRideId = null;
+          rideTrackingRecovery.data.conflict = '';
         }
-        rideTrackingRecovery.data.conflict = difference;
+        syncRideTrackingRecoveryBinding();
+        clearStaleRideTracking();
         markDriverDataSync('Fahrtstatus geladen', 'rides');
         markDriverDataSync('Fahrtstatus bestätigt', 'status');
         renderExistingActiveRideHint();
@@ -7724,18 +7759,16 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
         return;
       }
       if (isActiveRideStatus(ride.status)) {
-        if (String(ride.id) !== String(activeRideId)) {
+        if (String(ride.id) !== String(activeRideId) ||
+            !completeOwnRide(ride, context.guard.userId, existingActiveRide?.auth_operation_key)) {
           loadExistingActiveRide(context.guard.userId, { skipSubscribe: true, channelContext: context });
           return;
         }
         ++driverRideLoadSequence;
         clearedExpiredRideIds.delete(getRideIdString(ride));
-        existingActiveRide = { ...(existingActiveRide || {}), ...ride };
-        rideTrackingRecovery.data.conflict = driverPlanningDifference(existingActiveRide);
-        activeRideId = ride.id;
+        applyConfirmedPlanning(ride);
         clearStaleRideTracking();
         bindCurrentPresentationAddresses();
-        syncRestoredRideView(existingActiveRide);
         markDriverDataSync('Aktueller Fahrtstatus empfangen', 'status');
         requestDriverDataSync('all');
         renderExistingActiveRideHint();
@@ -8012,7 +8045,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       const localRoute = availableRoutes.find(r => String(r.routeId) === String(selectedRouteId));
       const normalize = value => normalizeStoredRoutePoints(value).map(p=>p.map(v=>Math.round(Number(v)*1e6)/1e6));
       if (JSON.stringify(normalize(localRoute?.coords || [])) !== JSON.stringify(normalize(ride.route_punkte))) fields.push('Route');
-      return fields.length ? 'Serverdaten unterscheiden sich von der lokalen Planung (' + fields.join(', ') + '). Lokale Eingaben bleiben erhalten.' : '';
+      return fields.length > 0;
     }
 
     async function loadExistingActiveRide(driverId, options = {}) {
@@ -8572,8 +8605,9 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
         throw Error('Ausgang noch offen. Bitte Angebotsstatus erneut prüfen.');
       }
       if (isActiveRideStatus(row.status)) {
-        await loadExistingActiveRide(guard.userId);
-        if (authUser?.id!==guard.userId || activeRideId!==row.id || !hasConfirmedRideStatus(row.status))
+        await loadExistingActiveRide(guard.userId,{offerProof:row});
+        if (!isCurrentAuthOperationGuard(guard) || activeRideId!==row.id ||
+            !hasConfirmedRideStatus(row.status) || !completeOwnRide(getCardConfirmedRide(),guard.userId,key))
           throw Error('Fahrtstatus noch nicht bestätigt.');
       }
       forgetPendingOffer(guard.userId,key);
@@ -8618,14 +8652,16 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       } catch (_) {
         // A transport failure is NOT a rejection by the database.
       } finally { clearTimeout(timer); }
-      const publishedRide = firstRpcRow(result?.data);
-      const rejected = /^(P[0-9]{4}|23[A-Z0-9]{3}|42501|28000|40001|40P01)$/.test(result?.error?.code || '');
+      const publishedRide = Array.isArray(result?.data) && result.data.length!==1 ? null : firstRpcRow(result?.data);
+      const rejected = result?.data==null &&
+        /^(P[0-9]{4}|23[A-Z0-9]{3}|42501|28000|40001|40P01)$/.test(result?.error?.code || '');
       if (rejected) forgetPendingOffer(guard.userId,operationKey);
       if (!isCurrentAuthOperationGuard(guard) || activeRideId || intent.client!==sb) return null;
       if (rejected) throw Error('Angebot abgelehnt. Bitte Angaben und Zeit erneut prüfen.');
       if (result?.error || !publishedRide?.id || publishedRide.auth_operation_key!==operationKey ||
           !isOwnRideStatusRow(publishedRide,publishedRide.id,guard.userId) ||
-          (!isExpiredRide(publishedRide) && publishedRide.status!=='angeboten')) {
+          (!isExpiredRide(publishedRide) && (publishedRide.status!=='angeboten' ||
+            !completeOwnRide(publishedRide,guard.userId,operationKey)))) {
         await reconcileOffer(operationKey,guard);
         return null;
       }
@@ -8637,20 +8673,8 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       activeRideId = publishedRide.id;
       bumpRideOperationGeneration();
       if (uiContext) { uiContext.guard = getAuthOperationGuard(); uiContext.rideId = activeRideId; }
-      existingActiveRide = { ...ride.payload, id: publishedRide.id, erstellt_am: publishedRide.erstellt_am };
-      recordCardRpcStatusEvidence(existingActiveRide, publishedRide);
-      syncRestoredRideView(publishedRide);
-        bindCurrentPresentationAddresses();
-      seatsPricePriceTouched = true;
-      renderRouteCards();
-      updateRouteLineStyles();
-      renderExistingActiveRideHint();
-      renderSheetSummary();
-      updateStartRideButton();
-      el('stRideDriver').textContent  = ride.driverId;
-      el('stRidePlaetze').textContent = ride.plaetze + ' Platz/Plätze';
-      el('stRidePreis').textContent   = ride.preis.toFixed(2).replace('.', ',') + ' €';
-      el('stRideId').textContent      = activeRideId;
+      applyConfirmedPlanning(publishedRide);
+      bindCurrentPresentationAddresses();
       await syncRideRequests();
       return activeRideId;
     }
