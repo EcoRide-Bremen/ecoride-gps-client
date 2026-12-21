@@ -2904,7 +2904,19 @@ function shortInstall(){
   if(TRIP_ROLE!=='driver') return;
   const inputs = new Set(['startLat','startLng','zielLat','zielLng','plaetze','preis','abfahrtDatum','abfahrtZeit']);
   for (const type of ['input','change']) el('sheet-content').addEventListener(type, event => {
-    if (inputs.has(event.target.id)) resetOfferPreview();
+    if (!inputs.has(event.target.id)) return;
+    // Touch can finish before the focused field commits. The refresh then
+    // disables the button and Chromium may deliver no click at all.
+    const press=offerView.press, intent=press?.snapshot;
+    const retry=event.isTrusted && event.type==='change' && press?.field===event.target &&
+      intent?.revision===offerView.revision && intent.generation===offerView.generation &&
+      !intent.cancel && !intent.verify && quoteFresh(intent.quote);
+    resetOfferPreview();
+    if (retry && offerView.draft?.key===intent.quote.draft.key) {
+      // Mouse commits before pointerup, touch afterwards. Both facts are required.
+      if (press.released) offerView.draft.retryMode=intent.quote.mode;
+      else press.retryDraft=offerView.draft;
+    }
   }, true);
   for (const type of ['pageshow','pagehide','online','offline']) window.addEventListener(type, resetOfferPreview);
   document.addEventListener('visibilitychange', resetOfferPreview);
@@ -2936,6 +2948,7 @@ function readOfferDraft() {
   } catch (_) { return null; }
 }
 function invalidateOfferQuote() {
+  if (activeActionHint?.kind==='offer-retry') clearActionHintDisplay();
   clearTimeout(offerView.timer);
   offerView.request?.abort();
   offerView.request=null;
@@ -3025,6 +3038,16 @@ function paintOfferAction() {
   if (note.hidden!==(mode!=='short')) note.hidden=mode!=='short';
   b.disabled=!canAttemptRideAction('offer') || performance.now()<offerView.unlock ||
     (mode==='waiting' && !offerView.failed);
+  if (offerView.draft?.retryMode && q && !b.disabled && !document.hidden) {
+    const sameMode=offerView.draft.retryMode===mode;
+    delete offerView.draft.retryMode;
+    if (sameMode) showOfferRetryHint();
+  }
+}
+
+function showOfferRetryHint() {
+  if (!activeActionHint && !driverErrorNodes.has('offer'))
+    showHint('Eingabe übernommen, bitte erneut tippen.', {...hintContext('offer','btnRideOffer'),kind:'offer-retry'});
 }
 
 function offerSnapshot() {
@@ -3039,10 +3062,20 @@ function installOfferGesture(b) {
     // Snapshot what was painted BEFORE checking for any newly changed conditions.
     const snapshot=offerSnapshot();
     paintOfferAction();
-    offerView.press={kind,snapshot};
+    offerView.press={kind,snapshot,field:document.activeElement};
   }
   b.addEventListener('pointerdown', e=>{
     if (e.isTrusted && e.button===0 && e.isPrimary) arm(e.pointerId);
+  });
+  b.addEventListener('pointerup',e=>{
+    const press=offerView.press;
+    if (!e.isTrusted || !e.isPrimary || e.button!==0 || press?.kind!==e.pointerId ||
+        !b.contains(document.elementFromPoint(e.clientX,e.clientY))) return;
+    press.released=true;
+    if (press.retryDraft && press.retryDraft===offerView.draft) {
+      press.retryDraft.retryMode=press.snapshot.quote.mode;
+      paintOfferAction();
+    }
   });
   b.addEventListener('pointercancel',()=>{offerView.press=null;});
   b.addEventListener('blur',()=>{offerView.press=null;});
@@ -3058,9 +3091,16 @@ function installOfferGesture(b) {
     paintOfferAction();
     if (!intent || press.kind!==kind || !offerSnapshot() ||
         intent.client!==sb || !protocolCurrent(intent.context) ||
-        intent.generation!==offerView.generation || intent.revision!==offerView.revision ||
+        intent.generation!==offerView.generation ||
         intent.quote!==offerView.quote || intent.cancel!==hasConfirmedRideStatus('angeboten') ||
         intent.verify!==(!activeRideId && pendingOfferKey())) return;
+    if (intent.revision!==offerView.revision) {
+      // A focused field can commit between pointerdown and click. Feedback only.
+      if (!intent.cancel && !intent.verify && !activeRideId && canAttemptRideAction('offer')) {
+        if (!attemptDriverRequired('offer')) showOfferRetryHint();
+      }
+      return;
+    }
     void offerRide(intent);
   }
   b.addEventListener('keyup',e=>{
