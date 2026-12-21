@@ -2203,6 +2203,24 @@ body .guide-invalid{
   content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
   border:1px solid rgba(var(--guide-frame),var(--guide-alpha));
 }
+#driverStartPointBlock .target-search-result,#driverTargetBlock .target-search-result {
+  text-align:left;align-items:flex-start;text-transform:none;
+}
+:is(#startSearchResults,#targetSearchResults) .target-search-result span {width:100%;text-align:left;text-transform:none}
+#cancelArea {margin:36px 0 12px;padding-top:16px;border-top:1px solid var(--panel-border);text-align:center}
+#cancelArea button {width:auto;min-height:44px;font-size:.9rem}
+#cancelDialog {width:min(90vw,390px);border:1px solid var(--panel-border);border-radius:16px;padding:20px;color:var(--fg);background:var(--panel-bg,#17202d)}
+body.theme-light #cancelDialog {background:white}
+#cancelDialog::backdrop {background:#0009}
+#cancelDialog h2 {font-size:1.15rem}
+#cancelDialog button {display:block;width:100%;margin-top:14px;min-height:48px}
+#cancelDialog #keepRide {font-weight:800}
+#tripNotice {order:4}
+#offerFocusFeedback {grid-column:1/-1}
+#cancelArea[hidden],#tripProtocol[hidden],#personalRideCard [hidden],#rideSection .driver-ride-action[hidden],
+#offerFocusFeedback:empty,#tripNotice:empty,#cancelStatus:empty,#cancelNotice:empty,#personalRideCard p:empty,.driver-ride-meta:has(>span:only-child[hidden]),
+#personalRideSync:empty,#personalRideRequests:empty,#rideSection>.show-idle:has(>.request-inbox[hidden]),
+#rideSection>.show-tracking:has(>.request-inbox[hidden]) {display:none!important}
 #btnRideOffer { display:grid; grid-template-columns:minmax(0,1fr); align-content:center; text-align:center; }
 #btnRideOffer[hidden] { display:none !important; }
 #btnRideOffer small { font-size:.875em; font-weight:600; }
@@ -2327,7 +2345,7 @@ body .guide-note{
             <div class="driver-ride-card-action notice-error" id="personalRideNotice" hidden></div>
             <div class="driver-ride-sync" id="personalRideSync" tabindex="-1">Noch kein Serverabgleich</div>
             </div>
-        <div class="trip-time-overview"><p id="tripCountdown" aria-live="off"></p><button type="button" id="tripStart" hidden>Fahrt starten</button><button type="button" id="tripDelay" hidden>Verspätung melden</button><p id="tripDelayNotice" role="status" tabindex="-1" hidden></p><p id="tripEta" class="trip-eta" aria-live="off"></p></div><section class="eco-checkin" id="ecoCheckin" aria-label="Fahrercheck-in"><p id="ecoCheckinStatus" role="status"></p><p id="ecoCheckinReminder"></p><p id="ecoCheckinMessage"></p><button id="ecoCheckinAction" type="button" hidden></button><div id="ecoReminderDraft" hidden><p id="ecoReminderText"></p><button id="ecoReminderSend" type="button">Senden</button><button id="ecoReminderCancel" type="button">Entwurf schließen</button></div><p id="ecoCheckinFeedback" role="status"></p></section><section id="tripProtocol" class="trip-protocol" aria-label="Fahrtabsprachen" aria-live="off"><h2>Fahrtabsprachen</h2><p id="tripNotice"></p><p id="tripPhase" role="status"></p><div id="tripRelations"></div></section></section>
+        <div class="trip-time-overview"><p id="tripCountdown" aria-live="off"></p><p id="tripPhase" role="status"></p><button type="button" id="tripDelay" hidden>Verspätung melden</button><p id="tripDelayNotice" role="status" tabindex="-1" hidden></p><p id="tripEta" class="trip-eta" aria-live="off"></p></div><section class="eco-checkin" id="ecoCheckin" aria-label="Fahrercheck-in"><p id="ecoCheckinStatus" role="status"></p><p id="ecoCheckinReminder"></p><p id="ecoCheckinMessage"></p><button id="ecoCheckinAction" type="button" hidden></button><div id="ecoReminderDraft" hidden><p id="ecoReminderText"></p><button id="ecoReminderSend" type="button">Senden</button><button id="ecoReminderCancel" type="button">Entwurf schließen</button></div><p id="ecoCheckinFeedback" role="status"></p></section><p id="tripNotice" role="status"></p><section id="tripProtocol" class="trip-protocol" aria-label="Fahrtabsprachen" aria-live="off"><h2>Fahrtabsprachen</h2><div id="tripRelations"></div></section></section>
 
         <section id="driverGpsLocationBlock" class="driver-start-block" aria-labelledby="driverGpsLocationTitle">
           <h3 id="driverGpsLocationTitle">GPS-Standort</h3>
@@ -2541,7 +2559,7 @@ body .guide-note{
 
           <div class="driver-start-option driver-ride-action">
             <div class="driver-start-option-title" style="text-align:left">Anbieten</div>
-            <button id="btnRideOffer" class="btn-primary" type="button" disabled><span>Fahrt anbieten</span><small hidden>Ich halte meine Fahrtzusage ein</small></button>
+            <button id="btnRideOffer" class="btn-primary" type="button" disabled><span>Fahrt anbieten</span><small hidden>Ich halte meine Fahrtzusage ein</small></button><p id="offerFocusFeedback" role="status"></p>
           </div>
 
           <!-- Vorhandene Anfrageanzeigen: Renderer und Zustandsklassen bleiben erhalten. -->
@@ -2587,17 +2605,15 @@ body .guide-note{
 
         </div>
 
-        <details id="ecoLoadedVersion" style="margin:8px 0;max-width:min(94vw,440px);max-height:65vh;overflow:auto;padding:8px;border:1px solid #888;border-radius:8px;background:#151922;color:#fff;font:14px/1.4 system-ui;box-shadow:0 2px 8px #0008">
-          <summary>Geladener Sender</summary>
-          <p>Lokaler Diagnosekandidat · <strong id="ecoLoadedBuild">ecoride-n4r3-loaded-20261125-local-r1</strong></p>
-          <p>Prüft nur die Scriptquellen in diesem geöffneten Dokument. Kein Serverabruf und keine Aktualisierung.</p>
-          <button id="ecoLoadedCheck" type="button">Geladenen Stand prüfen</button>
-          <pre id="ecoLoadedResult" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere">UNBESTÄTIGT – noch nicht geprüft.</pre>
-        </details>
+        <section id="cancelArea" hidden aria-label="Angebot verwalten">
+          <button type="button" class="btn-secondary" id="cancelOffer" disabled>Fahrt stornieren</button>
+          <p role="status" id="cancelNotice"></p>
+        </section>
 
         <details id="driverDiagnostics" class="driver-diagnostics">
           <summary>Maschinenraum</summary>
           <div class="driver-diagnostics-body">
+            <div class="diagnostic-item">Build: <span id="driverBuild">unbekannt</span></div>
             <!-- EcoRide Zielmarker-Diagnose: nur lokaler, flüchtiger Befund -->
             <section id="targetDiagPanel" aria-labelledby="targetDiagHeading">
               <h3 id="targetDiagHeading">Zielmarker-Diagnose</h3>
@@ -2696,6 +2712,13 @@ body .guide-note{
     </section>
   </div><!-- /app -->
 
+  <dialog id="cancelDialog" aria-labelledby="cancelTitle" aria-describedby="cancelPeople">
+    <h2 id="cancelTitle">Willst du die Fahrt wirklich stornieren?</h2>
+    <p id="cancelPeople"></p>
+    <p id="cancelStatus" role="status"></p>
+    <button id="keepRide" type="button" class="btn-primary" autofocus>Abbrechen</button>
+    <button id="confirmCancel" type="button" class="btn-secondary">Ja, Fahrt stornieren</button>
+  </dialog>
   <!-- Lokale Keys: config.js wird nicht in Git eingecheckt -->
   <script src="config.js"></script>
 
@@ -2791,6 +2814,9 @@ function protocolPresentation(){
  for(const e of box.querySelectorAll('[data-eta-pickup]'))protocolText(e,e.textContent.replace(/^Bis Abholung:/,'Bis Treffpunkt:'));
  const rows=protocolRows(),own=TRIP_ROLE==='passenger'?rows.find(r=>r.role==='passenger'&&r.request_id===paxOwnRideModel()?.request?.id):null;
  if(TRIP_ROLE==='driver'){
+  const assigned=driverAssignments();
+  setPresentationHidden(document.getElementById('tripProtocol'),!assigned.length);
+  for (const n of tripProtocol.nodes.values()) setPresentationHidden(n.root,!assigned.includes(n.row));
   const planning=getCardRideStatus()==='entwurf'&&!driverDataStaleReason&&!tripProtocol.error&&!rideRequestsFetchError&&!rows.length&&!rideRequests.length;
   const card=document.getElementById('personalRideCard');setPresentationAttribute(card,'data-planning-empty',String(planning));
   const at=document.getElementById('personalRideDeparture');if(planning&&at?.textContent==='Abfahrtszeit wählen')protocolText(at,'Abfahrt wählen');
@@ -2803,7 +2829,7 @@ function protocolPresentation(){
  if(countdown.parentElement!==box||countdown.nextElementSibling!==action)box.insertBefore(countdown,action);
  const iso=TRIP_ROLE==='driver'?getCardConfirmedRide()?.departure_time:own?.agreement?.pickup_at,suffix=' · '+protocolBerlin(iso);let text=countdown.textContent;if(protocolTime(iso)!==null&&text.endsWith(suffix))text=text.slice(0,-suffix.length);protocolText(countdown,text.replace('Vereinbarte Abholung','Treffen').replace('Abholzeit','Treffzeit'));setPresentationHidden(countdown,false);}
  const reminder=document.getElementById('ecoCheckinReminder');if(reminder&&/^(Eigene Treffzeit|Fahrerabfahrt): /.test(reminder.textContent)){const i=reminder.textContent.indexOf(' · ');if(i>=0)protocolText(reminder,reminder.textContent.slice(i+3));}
- const phase=document.getElementById('tripPhase');if(phase)setPresentationHidden(phase,/^In etwa (einer Stunde|30 Minuten) ist (die vereinbarte Abholung|die Fahrerabfahrt)\.$/.test(phase.textContent));
+ const phase=document.getElementById('tripPhase');if(phase)setPresentationHidden(phase,TRIP_ROLE==='driver'?!phase.textContent:/^In etwa (einer Stunde|30 Minuten) ist (die vereinbarte Abholung|die Fahrerabfahrt)\.$/.test(phase.textContent));
  for(const node of tripProtocol.nodes.values()){
   if(!v3Bound(node))continue;const r=node.row;
   if(TRIP_ROLE==='driver'){
@@ -2861,7 +2887,7 @@ function shortDriverBound(node,view){const r=node?.row,p=view?.preview;return !!
 function shortDriverReady(node){return navigator.onLine!==false&&!v3View.error&&!tripProtocol.error&&shortDriverBound(node,node.shortDisplay)&&shortPreviewUsable(node.shortDisplay.preview);}
 function shortDriverReset(node){node.shortDisplay=null;if(node.shortConfirm){node.shortConfirm.checked=false;node.shortConfirm.dataset.proof='';}}
 function shortDriverStore(node,p,key){const view={client:sb,context:key,terms:shortDriverTerms(node.row),preview:p};if(!v3Bound(node)||!protocolCurrent(key)||node.key!==key)return false;const signature=JSON.stringify([view.terms,p?.source_fingerprint,p?.proof_revision,p?.read_revision,p?.server_at,p?.source_valid_until,p?.walk_s,p?.driver_arrival_estimate,p?.remaining_s]);view.signature=signature;if(node.shortDisplay?.signature!==signature)node.shortConfirm.checked=false;node.shortDisplay=view;node.shortConfirm.dataset.proof=signature;return true;}
-async function shortDriverCheck(node){if(!v3Bound(node)||node.row.request_status!=='offen'||!node.row.short?.intent||shortUi.pending||v3View.pending||tripProtocol.commandSlot)return;const key=node.key,terms=shortDriverTerms(node.row),owner={key,client:sb};shortUi.pending=owner;shortDriverReset(node);protocolText(node.shortPreviewStatus,'Erreichbarkeit wird geprüft – noch keine Annahme.');shortDriverRequestUi();try{const p=await shortWorker(node.row.short.intent,key);if(!v3Bound(node)||!protocolCurrent(key)||shortDriverTerms(node.row)!==terms)return;if(!shortDriverStore(node,p,key))return;protocolText(node.shortPreviewStatus,shortDriverReady(node)?'Prüfung angezeigt. Diese Angaben lesen und erst danach bestätigen.':shortPreviewProblem(p));}catch(e){if(v3Bound(node)&&protocolCurrent(key))protocolText(node.shortPreviewStatus,shortMessage(e));}finally{if(shortUi.pending===owner)shortUi.pending=null;if(v3Bound(node)&&protocolCurrent(key))shortDriverRequestUi();}}
+async function shortDriverCheck(node){if(driverCancelBusy())return;if(!v3Bound(node)||node.row.request_status!=='offen'||!node.row.short?.intent||shortUi.pending||v3View.pending||tripProtocol.commandSlot)return;const key=node.key,terms=shortDriverTerms(node.row),owner={key,client:sb};shortUi.pending=owner;shortDriverReset(node);protocolText(node.shortPreviewStatus,'Erreichbarkeit wird geprüft – noch keine Annahme.');shortDriverRequestUi();try{const p=await shortWorker(node.row.short.intent,key);if(!v3Bound(node)||!protocolCurrent(key)||shortDriverTerms(node.row)!==terms)return;if(!shortDriverStore(node,p,key))return;protocolText(node.shortPreviewStatus,shortDriverReady(node)?'Prüfung angezeigt. Diese Angaben lesen und erst danach bestätigen.':shortPreviewProblem(p));}catch(e){if(v3Bound(node)&&protocolCurrent(key))protocolText(node.shortPreviewStatus,shortMessage(e));}finally{if(shortUi.pending===owner)shortUi.pending=null;if(v3Bound(node)&&protocolCurrent(key))shortDriverRequestUi();}}
 function shortAuthorizedDriverName(rideId){if(TRIP_ROLE!=='passenger')return null;const q=getRequestForRide(rideId);if(!q||q.mitfahrer_id!==authUser?.id)return null;const r=protocolRows().find(r=>r.request_id===q.id&&r.ride_id===q.ride_id&&r.role==='passenger');return r?protocolSafe(r.peer_name,null):null;}
 function buildPaxRideResult(hit,radius){const r=buildPaxRideResultBeforeShortR4(hit,radius),ownName=shortAuthorizedDriverName(r.rideId);if(ownName)r.driverName=ownName;return r;}
 function shortInspectionTime(iso){const t=protocolTime(iso);return t===null?'nicht geprüft':new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'medium'}).format(t)+' (Berlin)';}
@@ -2890,7 +2916,7 @@ async function shortRefreshOwn(row,key){if(TRIP_ROLE!=='passenger'||!row.short?.
 function shortRowUi(){for(const n of tripProtocol.nodes.values()){const row=n.row;if(!n.shortSummary){n.shortSummary=document.createElement('p');n.shortSummary.className='short-summary';n.root.insertBefore(n.shortSummary,n.message);n.refreshShort=document.createElement('button');n.refreshShort.type='button';n.refreshShort.textContent='Standort einmalig und Erreichbarkeit aktualisieren';n.refreshShort.onclick=()=>{if(v3Bound(n))void shortRefreshOwn(n.row,n.key);};n.root.appendChild(n.refreshShort);n.withdrawShort=document.createElement('button');n.withdrawShort.type='button';n.withdrawShort.textContent='Anfrage zurücknehmen';n.withdrawShort.onclick=()=>{if(v3Bound(n))void shortWithdraw(n.row,n.key);};n.root.appendChild(n.withdrawShort);}const short=!!row.short?.intent;protocolText(n.shortSummary,short?'Kurzfristbuchung: Nach gegenseitiger Bestätigung erfolgt der Check-in automatisch. · '+row.short.snapshot.seats+' Sitze · Gesamtpreis '+(row.short.snapshot?.price!=null?(Number(row.short.snapshot.price)*row.short.snapshot.seats).toFixed(2).replace('.', TRIP_ROLE==='driver'?',':'.')+' €':'nicht verfügbar')+(row.request_status==='offen'?' · Anfrage offen, noch kein Check-in.':''):row.request_terminal_proof?'Anfrage beendet – '+shortReason(row.request_terminal_proof.reason):'');if(row.request_terminal_proof){protocolText(n.status,shortReason(row.request_terminal_proof.reason));n.message.hidden=true;n.message.disabled=true;n.actionDetails.hidden=true;}if(short&&TRIP_ROLE==='driver')protocolText(n.shortSummary,n.shortSummary.textContent+' · Treffpunkt: '+protocolSafe(row.short.snapshot?.details?.pickup_label,'Auf Karte gewählter Treffpunkt')+' · eigenes Mitfahrerziel: '+protocolSafe(row.short.snapshot?.details?.target_label,'Gespeichertes eigenes Mitfahrerziel (Kartenpunkt)'));n.shortSummary.hidden=!short&&!row.request_terminal_proof;n.refreshShort.hidden=!(short&&TRIP_ROLE==='passenger'&&row.request_status==='offen');n.withdrawShort.hidden=n.refreshShort.hidden;n.refreshShort.disabled=n.withdrawShort.disabled=!!shortUi.pending||!!tripProtocol.commandSlot;}}
 async function shortWithdraw(row,key){if(shortUi.pending||tripProtocol.commandSlot||!protocolCurrent(key)||row.request_status!=='offen'||!row.short?.version)return;const o={context:key};shortUi.pending=o;try{const ack=await shortRpc('ecoride_short_withdraw_v1',{p_request:row.request_id,p_version:row.short.version,p_nonce:crypto.randomUUID()},key);if(!protocolCurrent(key))return;if(ack?.saved!==true)throw shortError('UNCONFIRMED');shortFloor(row.ride_id,ack.read_revision);protocolRequestRead();}catch(e){if(protocolCurrent(key))protocolText(document.getElementById('tripNotice'),shortMessage(e));}finally{if(shortUi.pending===o)shortUi.pending=null;}}
 function shortFloor(ride,revision){const n=Number(revision);if(Number.isSafeInteger(n))v3View.floors.set(ride,Math.max(n,v3View.floors.get(ride)||0));}
-async function shortDecision(requestId,nextStatus){const row=protocolRows().find(r=>r.request_id===requestId&&r.ride_id===activeRideId);if(!row?.short?.intent)return updateRequestDecisionBeforeShortR3(requestId,nextStatus);const n=tripProtocol.nodes.get(requestId);if(TRIP_ROLE!=='driver'||!v3Bound(n)||shortUi.pending||v3View.pending||tripProtocol.commandSlot)return;requireAuthReady();const accepting=nextStatus===REQUEST_STATUS_CONFIRMED;if(accepting&&(!shortDriverReady(n)||!n.shortConfirm?.checked||n.shortConfirm.dataset.proof!==n.shortDisplay?.signature)){if(n.shortPreviewStatus)protocolText(n.shortPreviewStatus,'Zuerst aktuelle Erreichbarkeit anzeigen lassen und diese Angaben ausdrücklich bestätigen.');shortDriverRequestUi();return;}const key=protocolContext(),terms=shortDriverTerms(row),owner={key};shortUi.pending=owner;shortDriverRequestUi();try{
+async function shortDecision(requestId,nextStatus){if(driverCancelBusy())return;const row=protocolRows().find(r=>r.request_id===requestId&&r.ride_id===activeRideId);if(!row?.short?.intent)return updateRequestDecisionBeforeShortR3(requestId,nextStatus);const n=tripProtocol.nodes.get(requestId);if(TRIP_ROLE!=='driver'||!v3Bound(n)||shortUi.pending||v3View.pending||tripProtocol.commandSlot)return;requireAuthReady();const accepting=nextStatus===REQUEST_STATUS_CONFIRMED;if(accepting&&(!shortDriverReady(n)||!n.shortConfirm?.checked||n.shortConfirm.dataset.proof!==n.shortDisplay?.signature)){if(n.shortPreviewStatus)protocolText(n.shortPreviewStatus,'Zuerst aktuelle Erreichbarkeit anzeigen lassen und diese Angaben ausdrücklich bestätigen.');shortDriverRequestUi();return;}const key=protocolContext(),terms=shortDriverTerms(row),owner={key};shortUi.pending=owner;shortDriverRequestUi();try{
  // No invisible replacement of the displayed proof after consent. The business RPC rechecks the current source after its full lock scope.
  if(!v3Bound(n)||terms!==shortDriverTerms(n.row)||(accepting&&!shortDriverReady(n)))throw shortError('SOURCE_UNKNOWN');const ack=await shortRpc('ecoride_short_decide_v2',{p_request:requestId,p_version:row.short.version,p_nonce:crypto.randomUUID(),p_accept:accepting,p_confirm_mode:'short',p_seats:row.request_seats,p_price:row.request_price??(row.short?.snapshot?.price!=null?Math.round(Number(row.short.snapshot.price)*row.short.snapshot.seats*100)/100:null)},key);if(!protocolCurrent(key))return;if(ack?.saved!==true||!['angenommen','abgelehnt','abgelaufen','abgeschlossen'].includes(ack.status)){shortDriverReset(n);protocolText(n.shortPreviewStatus,shortMessage(ack?.reason||'UNCONFIRMED'));protocolRequestRead();return;}shortFloor(row.ride_id,ack.read_revision);shortDriverReset(n);await fetchRideRequests();requestDriverDataSync('rides');protocolRequestRead();}catch(e){if(protocolCurrent(key)){shortDriverReset(n);protocolText(n.shortPreviewStatus,shortMessage(e));protocolRequestRead();}}finally{if(shortUi.pending===owner)shortUi.pending=null;if(protocolCurrent(key))shortDriverRequestUi();}}
 function shortDriverRequestUi(){if(TRIP_ROLE!=='driver')return;for(const n of tripProtocol.nodes.values()){const r=n.row,open=r.short?.intent&&r.request_status==='offen'&&['angeboten','aktiv'].includes(r.ride_status);if(!n.shortProofBox&&open){n.shortProofBox=document.createElement('section');n.shortProofBox.className='short-mode short-proof';n.shortProofBox.setAttribute('aria-label','Geprüfte Kurzfristannahme');n.shortPreviewText=document.createElement('p');n.shortPreviewText.setAttribute('aria-live','off');n.shortPreviewStatus=document.createElement('p');n.shortPreviewStatus.setAttribute('role','status');n.shortVerify=document.createElement('button');n.shortVerify.type='button';n.shortVerify.textContent='Erreichbarkeit vor Annahme prüfen';n.shortVerify.onclick=()=>{if(v3Bound(n)&&!n.shortVerify.disabled)void shortDriverCheck(n);};const label=document.createElement('label');n.shortConfirm=document.createElement('input');n.shortConfirm.type='checkbox';label.append(n.shortConfirm,document.createTextNode(' Diese angezeigten geprüften Treffdaten, eigenes Mitfahrerziel, angezeigte Sitze und den Gesamtpreis bestätigen.'));n.shortConfirm.addEventListener('change',()=>{if(!v3Bound(n)||!shortDriverReady(n)||n.shortConfirm.disabled){n.shortConfirm.checked=false;return;}n.shortConfirm.dataset.proof=n.shortDisplay.signature;shortDriverRequestUi();});n.shortProofBox.append(n.shortVerify,n.shortPreviewText,label,n.shortPreviewStatus);n.root.insertBefore(n.shortProofBox,n.message);}if(!n.shortProofBox)continue;n.shortProofBox.hidden=!open;if(!open){shortDriverReset(n);continue;}if(n.shortDisplay&&!shortDriverBound(n,n.shortDisplay)){shortDriverReset(n);protocolText(n.shortPreviewStatus,'Zuordnung/Angaben geändert – erneut prüfen und bestätigen.');}const ready=shortDriverReady(n),p=n.shortDisplay?.preview,busy=!!shortUi.pending||!!v3View.pending||!!tripProtocol.commandSlot;if(!ready)n.shortConfirm.checked=false;n.shortConfirm.disabled=!ready||busy;n.shortVerify.disabled=busy||!v3Bound(n);const s=r.short.snapshot||{},details=s.details||{},kind=s.kind==='common_start'?'Gemeinsamer Startpunkt':s.kind==='route_meeting'?'Treffpunkt entlang der Route':'Gewählter Treffpunkt',price=typeof s.price==='number'&&Number.isFinite(s.price)?(s.price*s.seats).toFixed(2).replace('.', ',')+' €':'nicht verfügbar';const terms=kind+' · '+protocolSafe(details.pickup_label,'Auf Karte gewählter Treffpunkt')+' · Trefftermin '+protocolBerlin(s.meeting)+' · eigenes Mitfahrerziel: '+protocolSafe(details.target_label,'Gespeichertes eigenes Mitfahrerziel (Kartenpunkt)')+' · '+s.seats+' Sitze · Gesamtpreis '+price;protocolText(n.shortPreviewText,terms+' · '+(ready?shortPreviewText(p):shortPreviewProblem(p)));if(p&&!ready&&!busy)protocolText(n.shortPreviewStatus,shortPreviewProblem(p));}
@@ -3060,7 +3086,7 @@ function paintOfferAction(alreadyReset=false) {
   offerView.display=q || (validDisplay ? old : null);
   const mode=cancel?'cancel':uncertain?'verify':offerView.display?.mode || (draft?'waiting':'draft');
   const meaning=JSON.stringify([protocolContext(),mode]);
-  const label=cancel?'Fahrt stornieren':uncertain?'Angebotsstatus prüfen':'Fahrt anbieten';
+  const label=offerView.checking?'Wird geprüft…':uncertain?'Angebotsstatus prüfen':'Fahrt anbieten';
   if (meaning!==offerView.meaning) {
     // 650 ms covers a second tap on the same spot after reclassification or offer ↔ cancellation.
     if (offerView.meaning!==null) offerView.unlock=performance.now()+650;
@@ -3071,8 +3097,14 @@ function paintOfferAction(alreadyReset=false) {
   }
   if (b.firstElementChild.textContent!==label) b.firstElementChild.textContent=label;
   const note=b.lastElementChild;
-  if (note.hidden!==(mode!=='short')) note.hidden=mode!=='short';
-  b.disabled=!canAttemptRideAction('offer') || performance.now()<offerView.unlock ||
+  const hideNote=mode!=='short'||!!offerView.checking;
+  if (note.hidden!==hideNote) note.hidden=hideNote;
+  syncCancelAction(cancel);
+  if (cancel) {
+    el('offerFocusFeedback').textContent='';
+    el('btnRideStart').disabled=performance.now()<offerView.unlock || !canAttemptRideAction('ride-start');
+  }
+  b.disabled=cancel || !canAttemptRideAction('offer') || performance.now()<offerView.unlock ||
     !!offerView.checking || (mode==='waiting' && !offerView.failed);
   const previous=offerView.draft?.previousMode || old?.mode;
   if (q) delete q.draft.previousMode;
@@ -3096,6 +3128,7 @@ function finishOfferCheck(check) {
   // Consume before calling any action, including on failure. Never retry a write.
   offerView.checking=null;
   paintOfferAction();
+  if (!document.hasFocus()) return offerFocusNotice();
   if (intent.revision!==offerView.revision || !sameOfferDraft(draft) ||
       intent.values!==offerInputValues() || intent.key!==draft.key ||
       intent.client!==sb || !protocolCurrent(intent.context) || !document.hasFocus()) return;
@@ -3134,9 +3167,14 @@ function checkOfferOnce(intent) {
   void fetchOfferQuote(draft,check);
 }
 
-function offerSnapshot() {
+function offerFocusNotice(validate=false) {
+  if (activeRideId || !authUser?.id || document.hidden) return;
+  el('offerFocusFeedback').textContent='Fahrfenster aktivieren und erneut tippen. Es wurde kein Angebot gesendet.';
+  if (validate) attemptDriverRequired('offer');
+}
+function offerSnapshot(pressStart=false) {
   const b=el('btnRideOffer');
-  if (b.disabled || document.hidden || !document.hasFocus() || b.hidden || b.dataset.hintActionBusy) return null;
+  if (b.disabled || document.hidden || (!pressStart && !document.hasFocus()) || b.hidden || b.dataset.hintActionBusy) return null;
   return {started:performance.now(),generation:offerView.generation,revision:offerView.revision,quote:offerView.quote,
     mode:offerView.display?.mode,values:offerInputValues(),key:readOfferDraft()?.key,
     context:protocolContext(),client:sb,cancel:hasConfirmedRideStatus('angeboten'),
@@ -3150,9 +3188,13 @@ function installOfferGesture(b) {
     offerView.press=null;
     if (offerView.checking) resetOfferPreview(offerView.display);
   }
+  document.addEventListener('input',e=>{
+    if (e.isTrusted && e.target.closest('#rideSection')) el('offerFocusFeedback').textContent='';
+  },true);
   function arm(kind) {
+    el('offerFocusFeedback').textContent='';
     // Snapshot what was painted BEFORE checking for any newly changed conditions.
-    const snapshot=offerSnapshot();
+    const snapshot=offerSnapshot(true);
     paintOfferAction();
     offerView.press={kind,snapshot,field:document.activeElement};
   }
@@ -3164,6 +3206,11 @@ function installOfferGesture(b) {
     if (!e.isTrusted || press?.kind!==e.pointerId) return;
     if (!e.isPrimary || e.button!==0 || !b.contains(document.elementFromPoint(e.clientX,e.clientY))) {
       offerView.press=null;
+      return;
+    }
+    if (!document.hasFocus()) {
+      abandon();
+      offerFocusNotice(true);
       return;
     }
     press.released=true;
@@ -3178,9 +3225,16 @@ function installOfferGesture(b) {
   },true);
   window.addEventListener('pointercancel',abandon,true);
   window.addEventListener('contextmenu',abandon,true);
-  window.addEventListener('blur',abandon);
+  window.addEventListener('blur',()=>{
+    const interrupted=offerView.checking || offerView.press?.snapshot;
+    abandon();
+    if (interrupted) offerFocusNotice();
+  });
   window.addEventListener('keydown',e=>{if (e.key==='Escape') abandon();},true);
-  b.addEventListener('blur',()=>{offerView.press=null;});
+  b.addEventListener('blur',()=>{
+    if (offerView.press?.snapshot && !document.hasFocus()) offerFocusNotice();
+    offerView.press=null;
+  });
   b.addEventListener('keydown',e=>{
     if (!e.isTrusted || !['Enter',' '].includes(e.key)) return;
     e.preventDefault();
@@ -3196,11 +3250,13 @@ function installOfferGesture(b) {
     offerView.press=null;
     const intent=press.snapshot;
     paintOfferAction();
+    if (intent && !document.hasFocus()) return offerFocusNotice();
     if (!intent || !offerSnapshot() || intent.client!==sb || !protocolCurrent(intent.context) ||
         intent.generation!==offerView.generation || intent.revision!==offerView.revision ||
         intent.cancel!==hasConfirmedRideStatus('angeboten') ||
         intent.verify!==(!activeRideId && pendingOfferKey())) return;
-    if (intent.cancel || intent.verify) {
+    if (intent.cancel) return;
+    if (intent.verify) {
       if (intent.quote===offerView.quote) void offerRide(intent);
     } else if (intent.mode===offerView.display?.mode) checkOfferOnce(intent);
   }
@@ -3229,7 +3285,7 @@ function v3Reset(){const key=protocolContext();if(v3View.key===key)return;v3View
 function v3Accept(data,key,owner=null){if(!protocolCurrent(key)||!data||!Array.isArray(data.relations))return false;v3Reset();const checks=[...(data.driver?[data.driver]:[]),...data.relations];for(const r of checks){const n=Number(r.read_revision);if(!Number.isSafeInteger(n)||n<(v3View.floors.get(r.ride_id)||0))return false;}if(!protocolClockAccept(data,key))return false;for(const r of checks)v3View.floors.set(r.ride_id,Number(r.read_revision));const old=JSON.stringify(tripProtocol.rows.map(r=>[r.request_id,r.meeting?.version,r.driver?.version]));tripProtocol.key=key;tripProtocol.rows=data.relations;v3View.driver=data.driver;v3View.error='';tripProtocol.error='';if(TRIP_ROLE==='passenger')for(const r of data.relations)v3ConfirmPersonalExclusion(r,key);if(owner&&protocolCurrent(key)&&!owner.cancelled&&owner.ctx.client===sb&&owner.ctx.uid===authUser?.id&&owner.ctx.auth===authGeneration&&owner.ctx.op===passengerOperationGeneration&&owner.ctx.epoch===passengerDataSync.epoch){owner.ctx.binding=passengerDataBinding();if(owner.mapScope!==undefined)owner.mapScope=passengerMapScope();}if(old!==JSON.stringify(data.relations.map(r=>[r.request_id,r.meeting?.version,r.driver?.version]))){tripProtocol.eta.clear();tripProtocol.routeCache=null;tripProtocol.routeAt=0;}if(TRIP_ROLE==='passenger')renderPaxOwnRideCard();else protocolRender();if(TRIP_ROLE==='driver')renderRideRequests();return true;}
 function v3Bound(node){return !!node?.root?.isConnected&&protocolCurrent(node.key)&&node.key===tripProtocol.key&&protocolRows().includes(node.row);}
 function v3PartyReadiness(row){const checked=t=>!!t&&!!t.checked_at&&!!t.version&&t.confirmed_version===t.version&&!t.reason;const terminal=['abgeschlossen','abgebrochen','abgelaufen'].includes(row.ride_status);if(terminal)return 'Fahrt beendet – gespeicherter Check-in-Stand';const driver=checked(row.driver),passenger=row.meeting?.agreed===true&&checked(row.meeting);return 'Fahrer: '+(driver?'eingecheckt':'Check-in offen')+' · Mitfahrer: '+(passenger?'eingecheckt':'Check-in offen');}
-async function v3Checkin(row,key,version){if(v3View.pending||tripProtocol.commandSlot||!protocolCurrent(key))return;const owner={key,version};v3View.pending=owner;checkinText('ecoCheckinFeedback','Wird gespeichert…');checkinRender();try{const ack=await protocolTransport(s=>sb.rpc('ecoride_checkin_v3',{p_ride:row.ride_id,p_request:TRIP_ROLE==='driver'?null:row.request_id,p_version:version}).abortSignal(s),key,'commandSlot');if(!protocolCurrent(key))return;if(Number.isSafeInteger(Number(ack?.read_revision)))v3View.floors.set(row.ride_id,Math.max(v3View.floors.get(row.ride_id)||0,Number(ack.read_revision)));checkinText('ecoCheckinFeedback',ack?.saved===true?'Bestätigung gespeichert. Aktueller Abgleich folgt.':'Check-in nicht gespeichert – Frist/Status prüfen.');protocolRequestRead();}catch(_){if(protocolCurrent(key)){checkinText('ecoCheckinFeedback','Nicht bestätigt. Kein Check-in-Erfolg angenommen.');protocolRequestRead();}}finally{if(v3View.pending===owner)v3View.pending=null;if(protocolCurrent(key))checkinRender();}}
+async function v3Checkin(row,key,version){if(driverCancelBusy())return;if(v3View.pending||tripProtocol.commandSlot||!protocolCurrent(key))return;const owner={key,version};v3View.pending=owner;checkinText('ecoCheckinFeedback','Wird gespeichert…');checkinRender();try{const ack=await protocolTransport(s=>sb.rpc('ecoride_checkin_v3',{p_ride:row.ride_id,p_request:TRIP_ROLE==='driver'?null:row.request_id,p_version:version}).abortSignal(s),key,'commandSlot');if(!protocolCurrent(key))return;if(Number.isSafeInteger(Number(ack?.read_revision)))v3View.floors.set(row.ride_id,Math.max(v3View.floors.get(row.ride_id)||0,Number(ack.read_revision)));checkinText('ecoCheckinFeedback',ack?.saved===true?'Bestätigung gespeichert. Aktueller Abgleich folgt.':'Check-in nicht gespeichert – Frist/Status prüfen.');protocolRequestRead();}catch(_){if(protocolCurrent(key)){checkinText('ecoCheckinFeedback','Nicht bestätigt. Kein Check-in-Erfolg angenommen.');protocolRequestRead();}}finally{if(v3View.pending===owner)v3View.pending=null;if(protocolCurrent(key))checkinRender();}}
 function v3Offset(){const e=document.createElement('select');e.setAttribute('aria-label','Doppelte Berliner Uhrzeit');for(const[v,t]of [['','Doppelte Uhrzeit bitte wählen'],['+02:00','Erste 02-Uhr-Zeit / Sommerzeit'],['+01:00','Zweite 02-Uhr-Zeit / Winterzeit']]){const o=document.createElement('option');o.value=v;o.textContent=t;e.appendChild(o);}return e;}
 function v3InitialKey(){return JSON.stringify([authUser?.id,authGeneration,passengerOperationGeneration,paxLat,paxLng,...['v3MeetKind','v3MeetDate','v3MeetTime','v3MeetOffset'].map(id=>document.getElementById(id)?.value)]);}
 function v3InitialSync(){if(TRIP_ROLE!=='passenger')return;const box=document.getElementById('v3Initial');if(!box)return;const m=paxOwnRideModel();box.hidden=!!m?.request||!!m?.terminal||isPaxInputLocked();const checkbox=document.getElementById('v3MeetConfirm');if(checkbox?.dataset.context!==v3InitialKey())checkbox.checked=false;protocolText(document.getElementById('v3MeetPoint'),'Vorschlagspunkt: '+protocolSafe(m?.pickup,'Zuerst eigenen Treffpunkt bestätigen'));}
@@ -3329,11 +3385,11 @@ function protocolSyncDriverMap(){if(TRIP_ROLE!=='driver')return;const point=prot
 function protocolInvalidate(){protocolResetView();protocolRender();}
 function protocolRequestRead(){if(TRIP_ROLE==='driver'){requestDriverDataSync('requests');requestDriverDataSync('rides');}else requestPassengerDataSync(['requests','rides','dialog'],'v3-action');}
 function protocolDriverFallback(){return TRIP_ROLE==='driver'&&!!activeRideId&&!!authUser?.id&&!authV1Checking&&['angeboten','aktiv'].includes(getCardConfirmedRide()?.status)&&!hasPendingRideEnd()&&!cancelRideContext?.pending;}
-async function protocolCommand(node,kind,value={}){if(!v3Bound(node)||tripProtocol.commandSlot||tripProtocol.pending||v3View.pending)return;const row=node.row,key=node.key,owner={key,request:row.request_id,nonce:crypto.randomUUID()};if(kind==='message'&&!row.can_message||['meeting','departure','common_start'].includes(kind)&&!row.can_change)return;tripProtocol.pending=owner;v3View.pending=owner;protocolText(node.feedback,'Wird gespeichert…');protocolRender();try{const ack=await protocolTransport(s=>sb.rpc('ecoride_command_v3',{p_request:row.request_id,p_nonce:owner.nonce,p_command:kind,p_value:value}).abortSignal(s),key,'commandSlot');if(!protocolCurrent(key))return;if(ack?.saved!==true||!Number.isSafeInteger(Number(ack.read_revision)))throw Error('UNCONFIRMED');v3View.floors.set(row.ride_id,Math.max(v3View.floors.get(row.ride_id)||0,Number(ack.read_revision)));if(kind==='message')node.message.value='';protocolText(node.feedback,'Gespeichert. Aktueller Abgleich folgt.');protocolRequestRead();}catch(_){if(protocolCurrent(key)){protocolText(node.feedback,'Nicht bestätigt. Abgleich abwarten; keine automatische Wiederholung.');protocolRequestRead();}}finally{if(tripProtocol.pending===owner)tripProtocol.pending=null;if(v3View.pending===owner)v3View.pending=null;if(protocolCurrent(key))protocolRender();}}
+async function protocolCommand(node,kind,value={}){if(driverCancelBusy())return;if(!v3Bound(node)||tripProtocol.commandSlot||tripProtocol.pending||v3View.pending)return;const row=node.row,key=node.key,owner={key,request:row.request_id,nonce:crypto.randomUUID()};if(kind==='message'&&!row.can_message||['meeting','departure','common_start'].includes(kind)&&!row.can_change)return;tripProtocol.pending=owner;v3View.pending=owner;protocolText(node.feedback,'Wird gespeichert…');protocolRender();try{const ack=await protocolTransport(s=>sb.rpc('ecoride_command_v3',{p_request:row.request_id,p_nonce:owner.nonce,p_command:kind,p_value:value}).abortSignal(s),key,'commandSlot');if(!protocolCurrent(key))return;if(ack?.saved!==true||!Number.isSafeInteger(Number(ack.read_revision)))throw Error('UNCONFIRMED');v3View.floors.set(row.ride_id,Math.max(v3View.floors.get(row.ride_id)||0,Number(ack.read_revision)));if(kind==='message')node.message.value='';protocolText(node.feedback,'Gespeichert. Aktueller Abgleich folgt.');protocolRequestRead();}catch(_){if(protocolCurrent(key)){protocolText(node.feedback,'Nicht bestätigt. Abgleich abwarten; keine automatische Wiederholung.');protocolRequestRead();}}finally{if(tripProtocol.pending===owner)tripProtocol.pending=null;if(v3View.pending===owner)v3View.pending=null;if(protocolCurrent(key))protocolRender();}}
 function protocolChosenPoint(kind){if(TRIP_ROLE==='passenger'){if(kind!=='pickup'||!hasValidPaxPickup()||hasPendingPaxPickup()||isLocationSearchEditing('pickup'))return null;return [Number(paxLng),Number(paxLat)];}const p=readPlannedStartCoordinates();return p?[Number(p.lng),Number(p.lat)]:null;}
 function protocolOwnDetails(node){if(TRIP_ROLE!=='passenger')return null;const v=paxOwnRideView.choice;if(!currentPaxOwnView(v)||!v.requestId)return null;const q=getRequestForRide(v.rideId);if(q?.id!==v.requestId||Number(q.pickup_lat)!==v.pickupLat||Number(q.pickup_lng)!==v.pickupLng)return null;
  const value={pickup_lat:v.pickupLat,pickup_lng:v.pickupLng,pickup_label:v.pickup};if(v.protocolTarget)value.target=v.protocolTarget;if(v.protocolTarget)value.target_label=v.target;if(v.protocolWish)value.wish_at=v.protocolWish;else if(v.protocolWishLocal){const wish=protocolBerlinInput(v.protocolWishLocal.date,v.protocolWishLocal.time,node?.wishOffset?.value);if(!wish){protocolText(node?.feedback,'Wunschzeit in Berlin ist doppelt oder ungültig. Sommer-/Winterzeit bewusst wählen.');return null;}value.wish_at=wish;}return value;}
-function protocolCancel(){if(TRIP_ROLE==='driver'){if(hasConfirmedRideStatus('angeboten'))document.getElementById('btnRideOffer')?.click();else protocolText(document.getElementById('tripNotice'),'Für eine aktive Fahrt den vorhandenen bewussten Fahrtabschluss verwenden.');}else protocolText(document.getElementById('tripNotice'),'Eine Nachricht storniert keine Mitfahrt. Ein zulässiger Mitfahrer-Storno ist im bestehenden Client nicht vorhanden; bitte mit dem Fahrer abstimmen.');}
+function protocolCancel(){if(TRIP_ROLE==='driver'){if(hasConfirmedRideStatus('angeboten'))document.getElementById('cancelOffer')?.focus();else protocolText(document.getElementById('tripNotice'),'Für eine aktive Fahrt den vorhandenen bewussten Fahrtabschluss verwenden.');}else protocolText(document.getElementById('tripNotice'),'Eine Nachricht storniert keine Mitfahrt. Ein zulässiger Mitfahrer-Storno ist im bestehenden Client nicht vorhanden; bitte mit dem Fahrer abstimmen.');}
 function protocolNode(row,key){const root=document.createElement('section');root.className='trip-relation';const n={root,row,key,buttons:[],point:null,previewMarker:null,choiceSequence:0};for(const id of ['head','status','agreement','preview','countdown','eta','feedback']){n[id]=document.createElement(id==='head'?'h3':'p');root.appendChild(n[id]);}n.feedback.setAttribute('role','status');n.countdown.setAttribute('aria-live','off');n.response=document.createElement('div');root.appendChild(n.response);n.message=document.createElement('textarea');n.message.maxLength=1000;n.message.setAttribute('aria-label','Nachricht an die zugeordnete Gegenseite');root.appendChild(n.message);
  const button=(label,kind,get,host=root)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{if(!v3Bound(n)||b.disabled)return;const value=get();if(value!==null)void protocolCommand(n,kind,value);});host.appendChild(b);n.buttons.push([b,kind]);return b;};button('Nachricht senden','message',()=>n.message.value.trim()?{text:n.message.value.trim()}:null);
  const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Änderung vorschlagen und Bereitschaft bestätigen';details.appendChild(summary);root.appendChild(details);n.actionDetails=details;n.actions=document.createElement('div');details.appendChild(n.actions);
@@ -3343,7 +3399,7 @@ function protocolNode(row,key){const root=document.createElement('section');root
  for(const[k,label]of [['accept','Änderung annehmen und Bereitschaft bestätigen'],['reject','Änderung ablehnen'],['withdraw','Eigenen Vorschlag zurücknehmen']])button(label,k,()=>{const p=n.row.proposals?.find(p=>p.state==='pending');return p?{proposal:p.id}:null;},n.response);
  n.details=document.createElement('details');const hs=document.createElement('summary');hs.textContent='Gespeicherter Verlauf';n.history=document.createElement('ol');n.details.append(hs,n.history);root.appendChild(n.details);return n;}
 function protocolEventText(e){const v=e.command?.value||{},type={ready:'Bereitschaft gespeichert',delay:'Verspätung '+Number(v.minutes)+' Min. gemeldet',pickup_time:'Abholzeit vorgeschlagen: '+protocolBerlin(v.at),pickup:'Treffpunkt vorgeschlagen (Kartenpunkt)',driver_start:'Startpunkt für diese Anfrage vorgeschlagen',accept:'Zugestimmt zu Vorschlag #'+Number(v.proposal),reject:'Abgelehnt: Vorschlag #'+Number(v.proposal),details:'Eigene Ziel-/Wunschzeitangaben gespeichert',order:'Haltereihenfolge festgelegt',boarded:'Eigene Abholbestätigung gespeichert',arrived:'Eigene Zielankunft gespeichert'}[e.kind]||'Ereignis';return '#'+Number(e.revision)+' · '+protocolSafe(e.sender)+' · '+protocolBerlin(e.created_at)+' · '+type+(e.reference?.previous_pickup_at?' · bisher vereinbart: '+protocolBerlin(e.reference.previous_pickup_at):'');}
-function protocolRenderBeforeShortR3(){const host=document.getElementById('tripRelations');if(!host)return;protocolResetView();v3Reset();const rows=protocolRows(),keep=new Set();protocolText(document.getElementById('tripNotice'),v3View.error||tripProtocol.error||(TRIP_ROLE==='passenger'?passengerDataSync.dialog.error:'')||(!authUser?.id?'Bitte anmelden.':!rows.length?'Dialog erst bei eigener Zuordnung.':'Nachrichten verändern keine Treffzeit.'));for(const row of rows){keep.add(row.request_id);let n=tripProtocol.nodes.get(row.request_id);if(!n){n=protocolNode(row,tripProtocol.key);tripProtocol.nodes.set(row.request_id,n);host.appendChild(n.root);}if(n.row?.meeting?.version!==row.meeting?.version||n.row?.driver?.version!==row.driver?.version){n.previewMarker?.remove();n.previewMarker=null;n.point=null;++n.choiceSequence;}n.row=row;n.key=tripProtocol.key;const m=row.meeting,reason=m?.reason||row.driver?.reason;protocolText(n.head,(TRIP_ROLE==='driver'?'Mitfahrer: ':'Dein Fahrer: ')+protocolSafe(row.peer_name));protocolText(n.status,reason?'Teilnahme ausgeschlossen – '+(reason==='DRIVER_CHECKIN_MISSING'?'Fahrer-Check-in fehlte.':'Eigener Check-in fehlte.'):v3PartyReadiness(row)+(row.proposals?.some(p=>p.state==='pending')?' · Änderung offen':''));protocolText(n.agreement,m?(m.kind==='common_start'?'Gemeinsamer Startpunkt':m.kind==='route_meeting'?'Treffpunkt entlang der Route':'Gewählter Treffpunkt')+' · '+protocolBerlin(m.meeting_at)+(m.agreed?' · beidseitig vereinbart':' · initialer Vorschlag, Fahrerannahme offen'):'Treffzeit ungeklärt – kein Ausschluss daraus abgeleitet.');const pending=row.proposals?.find(p=>p.state==='pending');protocolText(n.preview,pending?'Vorschlag: '+protocolBerlin(pending.value?.at)+' · '+Number(pending.approved)+'/'+Number(pending.required)+' Zustimmungen. Bisherige Vereinbarung bleibt.':'Kein offener Vorschlag.');n.message.disabled=!row.can_message;n.message.hidden=!row.can_message;n.actionDetails.hidden=!row.can_change;for(const[b,kind]of n.buttons){if(['accept','reject','withdraw'].includes(kind))b.hidden=!pending||(kind==='withdraw'?!pending.mine:!!pending.mine||!!pending.own_approval)||!row.can_change;b.disabled=!!tripProtocol.commandSlot||!!tripProtocol.pending||!!v3View.pending||(['meeting','departure','common_start'].includes(kind)?!row.can_change:kind==='message'?!row.can_message:!pending||!row.can_change||(kind==='withdraw'?!pending.mine:!!pending.mine||!!pending.own_approval));}const history=JSON.stringify([row.messages,row.readiness_history]);if(n.historySig!==history){n.history.replaceChildren();for(const e of [...(row.messages||[]),...(row.readiness_history||[])]){const li=document.createElement('li');li.textContent=protocolSafe(e.sender)+' · '+protocolBerlin(e.created_at)+' · '+protocolSafe(e.body||({accept:'Änderung angenommen und Bereitschaft bestätigt',meeting:'Individuelle Änderung vorgeschlagen',departure:'Fahrerabfahrt vorgeschlagen',common_start:'Gemeinsamer Start vorgeschlagen',reject:'Änderung abgelehnt',withdraw:'Vorschlag zurückgenommen'}[e.command]||'Gespeichert'));n.history.appendChild(li);}n.historySig=history;}}
+function protocolRenderBeforeShortR3(){const host=document.getElementById('tripRelations');if(!host)return;protocolResetView();v3Reset();const rows=protocolRows(),keep=new Set();protocolText(document.getElementById('tripNotice'),v3View.error||tripProtocol.error||(TRIP_ROLE==='passenger'?passengerDataSync.dialog.error:'')||(TRIP_ROLE==='driver'?'':!authUser?.id?'Bitte anmelden.':!rows.length?'Dialog erst bei eigener Zuordnung.':'Nachrichten verändern keine Treffzeit.'));for(const row of rows){keep.add(row.request_id);let n=tripProtocol.nodes.get(row.request_id);if(!n){n=protocolNode(row,tripProtocol.key);tripProtocol.nodes.set(row.request_id,n);host.appendChild(n.root);}if(n.row?.meeting?.version!==row.meeting?.version||n.row?.driver?.version!==row.driver?.version){n.previewMarker?.remove();n.previewMarker=null;n.point=null;++n.choiceSequence;}n.row=row;n.key=tripProtocol.key;const m=row.meeting,reason=m?.reason||row.driver?.reason;protocolText(n.head,(TRIP_ROLE==='driver'?'Mitfahrer: ':'Dein Fahrer: ')+protocolSafe(row.peer_name));protocolText(n.status,reason?'Teilnahme ausgeschlossen – '+(reason==='DRIVER_CHECKIN_MISSING'?'Fahrer-Check-in fehlte.':'Eigener Check-in fehlte.'):v3PartyReadiness(row)+(row.proposals?.some(p=>p.state==='pending')?' · Änderung offen':''));protocolText(n.agreement,m?(m.kind==='common_start'?'Gemeinsamer Startpunkt':m.kind==='route_meeting'?'Treffpunkt entlang der Route':'Gewählter Treffpunkt')+' · '+protocolBerlin(m.meeting_at)+(m.agreed?' · beidseitig vereinbart':' · initialer Vorschlag, Fahrerannahme offen'):'Treffzeit ungeklärt – kein Ausschluss daraus abgeleitet.');const pending=row.proposals?.find(p=>p.state==='pending');protocolText(n.preview,pending?'Vorschlag: '+protocolBerlin(pending.value?.at)+' · '+Number(pending.approved)+'/'+Number(pending.required)+' Zustimmungen. Bisherige Vereinbarung bleibt.':'Kein offener Vorschlag.');n.message.disabled=!row.can_message;n.message.hidden=!row.can_message;n.actionDetails.hidden=!row.can_change;for(const[b,kind]of n.buttons){if(['accept','reject','withdraw'].includes(kind))b.hidden=!pending||(kind==='withdraw'?!pending.mine:!!pending.mine||!!pending.own_approval)||!row.can_change;b.disabled=!!tripProtocol.commandSlot||!!tripProtocol.pending||!!v3View.pending||(['meeting','departure','common_start'].includes(kind)?!row.can_change:kind==='message'?!row.can_message:!pending||!row.can_change||(kind==='withdraw'?!pending.mine:!!pending.mine||!!pending.own_approval));}const history=JSON.stringify([row.messages,row.readiness_history]);if(n.historySig!==history){n.history.replaceChildren();for(const e of [...(row.messages||[]),...(row.readiness_history||[])]){const li=document.createElement('li');li.textContent=protocolSafe(e.sender)+' · '+protocolBerlin(e.created_at)+' · '+protocolSafe(e.body||({accept:'Änderung angenommen und Bereitschaft bestätigt',meeting:'Individuelle Änderung vorgeschlagen',departure:'Fahrerabfahrt vorgeschlagen',common_start:'Gemeinsamer Start vorgeschlagen',reject:'Änderung abgelehnt',withdraw:'Vorschlag zurückgenommen'}[e.command]||'Gespeichert'));n.history.appendChild(li);}n.historySig=history;}}
  for(const[id,n]of tripProtocol.nodes)if(!keep.has(id)){n.previewMarker?.remove();n.root.remove();tripProtocol.nodes.delete(id);}protocolMainCard();protocolSyncMarker();if(TRIP_ROLE==='passenger')paxCommonSyncMap();checkinRender();protocolTick();}
 function protocolRender(){protocolRenderBeforeShortR3();shortRowUi();shortDriverRequestUi();if(TRIP_ROLE==='passenger')shortPaint();boardingPaint();protocolCompact();protocolPresentation();}
 
@@ -3357,7 +3413,7 @@ function boardingPaint(){for(const n of tripProtocol.nodes.values()){
  const sides='Fahrer: '+(b?.driver_confirmed===true?'bestätigt':'offen')+' · Mitfahrer: '+(b?.passenger_confirmed===true?'bestätigt':'offen');protocolText(n.boardingStatus,(!fresh?'Einstieg derzeit nicht frisch bestätigt – Abgleich erforderlich.':!b?.operative?'Keine aktive Einstiegsfreigabe; gespeicherter Verlauf bleibt erhalten.':b.both===true?'Beide Seiten haben den Einstieg serverseitig bestätigt.':own===true?'Eigener Einstieg gespeichert – Gegenbestätigung offen.':'Eigener Einstieg offen – nicht beidseitig eingestiegen.')+' '+sides);
  n.boardingButton.hidden=!b?.operative||own===true;n.boardingButton.disabled=!fresh||!!tripProtocol.commandSlot||!!tripProtocol.pending||!!v3View.pending||!n.row.meeting?.version||!n.row.driver?.version;
 }}
-async function boardingConfirm(n){if(!boardingFresh(n)||tripProtocol.commandSlot||tripProtocol.pending||v3View.pending||!n.row.boarding?.operative)return;
+async function boardingConfirm(n){if(driverCancelBusy())return;if(!boardingFresh(n)||tripProtocol.commandSlot||tripProtocol.pending||v3View.pending||!n.row.boarding?.operative)return;
  const row=n.row,key=n.key,owner={key,request:row.request_id,nonce:crypto.randomUUID()};tripProtocol.pending=owner;v3View.pending=owner;n.boardingAwait=JSON.stringify([row.server_at,row.read_revision]);boardingPaint();
  try{const a=await protocolTransport(s=>sb.rpc('ecoride_boarding_v1',{p_ride:row.ride_id,p_request:row.request_id,p_nonce:owner.nonce,p_meeting_version:row.meeting.version,p_driver_version:row.driver.version}).abortSignal(s),key,'commandSlot');
  if(!protocolCurrent(key))return;if(a?.saved!==true||a.read_revision===null||!Number.isSafeInteger(Number(a.read_revision)))throw Error('UNCONFIRMED');v3View.floors.set(row.ride_id,Math.max(v3View.floors.get(row.ride_id)||0,Number(a.read_revision)));protocolText(n.feedback,'Gespeichert; beidseitigen Zustand erst nach Serverabgleich anzeigen.');protocolRequestRead();
@@ -3385,10 +3441,14 @@ function protocolTickBeforeR3(){if(!document.getElementById('tripRelations'))ret
  const eta=tripProtocol.eta.get(row.request_id);protocolText(n.eta,protocolEtaValid(eta,row)?protocolEtaText(eta):'Ankunft derzeit nicht berechenbar');
  const phase=TRIP_ROLE==='passenger'&&!row.boarded&&!row.arrived&&['angeboten','aktiv'].includes(row.ride_status)?protocolPhase(iso):'',token=row.request_id+':'+iso+':'+(row.agreement?.time_version||0);if(phase){tripProtocol.phase.set(token,phase);phaseText=phase==='reached'?'Vereinbarte Abholzeit erreicht – kein Einstiegsnachweis.':(phase==='60'?'In etwa einer Stunde':'In etwa 30 Minuten')+' ist die vereinbarte Abholung.';}
  }
- const start=document.getElementById('tripStart');if(start){const ride=getCardConfirmedRide();const iso=ride?.departure_time||getDraftDepartureIsoForCard();protocolText(document.getElementById('tripCountdown'),authUser?.id&&!authV1Checking?(ride?.status==='aktiv'?'Fahrt aktiv – kein Abfahrtscountdown':ride&&!['angeboten','aktiv'].includes(ride.status)?'Fahrt nicht mehr operativ':protocolCountdown(iso)+(protocolTime(iso)===null?' · '+protocolBerlin(iso):'')):'Bitte anmelden');const phase=ride?.status==='angeboten'?protocolPhase(iso):'',token='driver:'+ride?.id+':'+iso;if(authUser?.id&&!authV1Checking&&phase){tripProtocol.phase.set(token,phase);phaseText=phase==='reached'?'Deine Abfahrtszeit ist erreicht. Bereit zum Start?':phase==='60'?'In etwa einer Stunde ist die Fahrerabfahrt.':'In etwa 30 Minuten ist die Fahrerabfahrt.';}setPresentationHidden(start,authV1Checking||!authUser?.id||!ride||ride.status!=='angeboten'||protocolPhase(ride.departure_time)!=='reached');setPresentationDisabled(start,!canAttemptRideAction('ride-start'));}
+ if(TRIP_ROLE==='driver'){const ride=getCardConfirmedRide();const iso=ride?.departure_time||getDraftDepartureIsoForCard();protocolText(document.getElementById('tripCountdown'),authUser?.id&&!authV1Checking?(ride?.status==='aktiv'?'Fahrt aktiv – kein Abfahrtscountdown':ride&&!['angeboten','aktiv'].includes(ride.status)?'Fahrt nicht mehr operativ':protocolCountdown(iso)+(protocolTime(iso)===null?' · '+protocolBerlin(iso):'')):'Bitte anmelden');const phase=ride?.status==='angeboten'?protocolPhase(iso):'',token='driver:'+ride?.id+':'+iso;if(authUser?.id&&!authV1Checking&&phase){tripProtocol.phase.set(token,phase);phaseText=phase==='reached'?'Deine Abfahrtszeit ist erreicht. Bereit zum Start?':phase==='60'?'In etwa einer Stunde ist die Fahrerabfahrt.':'In etwa 30 Minuten ist die Fahrerabfahrt.';}}
  if(TRIP_ROLE==='driver'){const e=tripProtocol.eta.get('driver');protocolEtaRender(document.getElementById('tripEta'),protocolCurrent(tripProtocol.key)&&e&&e.fingerprint===tripProtocol.plan?.fingerprint&&!tripProtocol.error?e:null);}else{const row=protocolRows().find(r=>r.request_status==='angenommen'),e=row&&tripProtocol.eta.get(row.request_id);protocolEtaRender(document.getElementById('tripEta'),row&&protocolEtaValid(e,row)?e:null);}
  protocolDelayUi();
  checkinTick();
+ if(TRIP_ROLE==='driver' && phaseText.includes('Bereit zum Start?')){
+   protocolText(document.getElementById('tripCountdown'),phaseText);
+   phaseText='';
+ }
  protocolText(document.getElementById('tripPhase'),phaseText);
 }
 function protocolTickBeforeShortR4(){protocolTickBeforeR3();if(TRIP_ROLE!=='passenger')return;for(const n of tripProtocol.nodes.values())if(passengerPersonalExclusion(getRequestForRide(n.row.ride_id))?.request===n.row.request_id){protocolText(n.countdown,'Eigene Teilnahme ausgeschlossen – kein aktueller Mitfahrtcountdown');protocolText(n.eta,'Keine eigene aktive Teilnahme – Ankunft nicht berechnet');}}
@@ -3406,7 +3466,7 @@ async function protocolRouteRefresh(key){
  tripProtocol.eta.clear();tripProtocol.eta.set('driver',{key,at:route.at,planned:route.planned,fingerprint:plan.fingerprint,pickup_at:times.next_pickup_at,noPickup:plan.requests.length===0,target_at:times.driver_at});for(const e of times.entries)tripProtocol.eta.set(e.request_id,{...e,key,at:route.at,planned:route.planned,boarded:plan.requests.find(r=>r.request_id===e.request_id)?.boarded,arrived:plan.requests.find(r=>r.request_id===e.request_id)?.arrived});protocolSyncDriverMap();protocolMainCard();protocolTick();
  }catch(_){if(protocolCurrent(key)){tripProtocol.eta.clear();tripProtocol.routeCache=null;protocolClearDriverRoute();tripProtocol.mapSignature=null;protocolTick();}}finally{if(tripProtocol.routeNeed&&protocolCurrent(key)&&!tripProtocol.routeSlot){tripProtocol.routeNeed=false;requestDriverDataSync('requests');}}
 }
-function protocolInstall(){document.getElementById('tripStart')?.addEventListener('click',()=>{if(TRIP_ROLE==='driver'&&getCardConfirmedRide()?.status==='angeboten'&&canAttemptRideAction('ride-start'))document.getElementById('btnRideStart')?.click();});protocolRender();if(tripProtocol.timer===null)tripProtocol.timer=setInterval(protocolTick,15000);}
+function protocolInstall(){protocolRender();if(tripProtocol.timer===null)tripProtocol.timer=setInterval(protocolTick,15000);}
 function protocolSyncMarkerBeforeR3(){
  if(TRIP_ROLE!=='passenger'||!map)return;const rows=protocolRows(),row=rows.length===1?rows[0]:null,g=row?.agreement;
  if(!paxMarkerMode&&!hasPendingPaxPickup()&&protocolPoint(g?.pickup)){if(!paxMarker)paxMarker=new mapboxgl.Marker({color:'#2563EB',draggable:false}).setLngLat(g.pickup).addTo(map);else paxMarker.setLngLat(g.pickup);}
@@ -3418,7 +3478,11 @@ document.addEventListener('DOMContentLoaded',protocolInstall);
 
 // ORION_DRIVER_REMINDER_R7 – presentation only, existing per-relation delay command remains authoritative.
 function protocolDelayKey(){return JSON.stringify([protocolContext(),getCardConfirmedRide()?.departure_time]);}
-function protocolDelayEligible(){const r=getCardConfirmedRide();return protocolCurrent(protocolContext())&&!!r&&isOwnRideStatusRow(r,activeRideId,authUser?.id)&&hasConfirmedRideStatus('angeboten')&&protocolPhase(r.departure_time)==='reached'&&!hasPendingRideEnd()&&!cancelRideContext?.pending;}
+function driverAssignments(){
+ return protocolRows().filter(r=>r.request_id && r.ride_id===activeRideId &&
+   ['offen','angenommen'].includes(r.request_status) && ['angeboten','aktiv'].includes(r.ride_status));
+}
+function protocolDelayEligible(){const r=getCardConfirmedRide();return driverAssignments().length>0&&protocolReadHealthy()&&protocolCurrent(protocolContext())&&!!r&&isOwnRideStatusRow(r,activeRideId,authUser?.id)&&hasConfirmedRideStatus('angeboten')&&protocolPhase(r.departure_time)==='reached'&&!hasPendingRideEnd()&&!cancelRideContext?.pending;}
 function protocolDelayOpen(key){
  const button=document.getElementById('tripDelay'),notice=document.getElementById('tripDelayNotice');
  if(!button?.isConnected||key!==protocolDelayKey()||!protocolDelayEligible()||!canAttemptRideAction('ride-start'))return;
@@ -3804,7 +3868,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
     }
 
     function rideActionUiBusy(exceptId = null) {
-      return ['btnRideOffer', 'btnRideStart', 'btnRideStop'].some(id => id !== exceptId && !!el(id)?.dataset.hintActionBusy);
+      return ['btnRideOffer', 'btnRideStart', 'btnRideStop', 'cancelOffer'].some(id => id !== exceptId && !!el(id)?.dataset.hintActionBusy);
     }
 
     function beginRideActionUi(id) {
@@ -4097,7 +4161,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
         ? previous.authGeneration === authGeneration && previous.userId === authUser?.id
           && (previous.draft || input.value !== previous.value)
         : input.value !== '');
-      if (!draft) input.value = source === 'address' ? (label || '') : '';
+      if (!draft) input.value = source === 'address' ? addressCaption(label) : '';
       presentationAddressInputs[role] = { coordinate: addressCoordinateKey(lat, lng), value: input.value,
         draft, authGeneration, userId: authUser?.id };
     }
@@ -4114,7 +4178,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       if (!currentPresentationAddress(binding) || !isPresentationAddressInput(role)) return;
       const shown = presentationAddressInputs[role];
       if (shown.coordinate !== binding.coordinate) return;
-      const value = addressPartsText(binding.parts).replace(/\n/g, ', ');
+      const value = addressCaption(addressPartsText(binding.parts).replace(/\n/g, ', '));
       if (!value) return;
       const input = el(role === 'start' ? 'startSearchInput' : 'targetSearchInput');
       if (input.value !== value) input.value = value;
@@ -4187,7 +4251,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
 
     function displayPresentationAddress(role, lat, lng, empty = '') {
       if (!addressCoordinateKey(lat, lng)) return empty;
-      return getPresentationAddress(role, lat, lng) || 'Gewählter Kartenpunkt – Adresse nicht verfügbar';
+      return addressCaption(getPresentationAddress(role, lat, lng)) || 'Gewählter Kartenpunkt – Adresse nicht verfügbar';
     }
 
     function bindPresentationAddress(role, lng, lat, parts = null) {
@@ -4261,6 +4325,9 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
 
     // ── CONFIG ────────────────────────────────────────
     const CONFIG = window.ER_CONFIG;
+    const buildCommit=CONFIG?.commitSha;
+    if (typeof buildCommit==='string' && /^[a-f0-9]{40}$/i.test(buildCommit))
+      document.getElementById('driverBuild').textContent=buildCommit;
     if (!CONFIG) {
       const message = document.createElement('p');
       message.setAttribute('role', 'alert');
@@ -4764,7 +4831,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
     }
 
     function updateStartRideButtonBeforeShortR3() {
-      for (const id of ['btnRideOffer', 'btnRideStart', 'btnRideStop']) {
+      for (const id of ['btnRideOffer', 'btnRideStart', 'btnRideStop', 'cancelOffer']) {
         const button = el(id), owner = button && rideActionUiContexts.get(button);
         if (owner && !isCurrentAuthOperationGuard(owner.guard)) {
           rideActionUiContexts.delete(button);
@@ -4780,7 +4847,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       el('app')?.classList.toggle('confirmed-offer-feedback', hasOfferedRide && canAttemptRideAction('offer') && !driverRideFreshness.pending);
       el('app')?.classList.toggle('confirmed-active-gps-feedback', hasConfirmedRideStatus('aktiv') && isOwnRideStatusRow(getCardConfirmedRide(), activeRideId, authUser?.id) && canAttemptRideAction('ride-end') && !driverRideFreshness.pending && !isStartGpsLoading());
       const status = getCardRideStatus();
-      for (const [id, visible] of [['btnRideOffer', status === 'entwurf' || hasOfferedRide],
+      for (const [id, visible] of [['btnRideOffer', status === 'entwurf'],
         ['btnRideStart', status === 'entwurf' || hasOfferedRide], ['btnRideStop', hasConfirmedRideStatus('aktiv')],
         ['btnPlanNewAfterExpired', status === RIDE_STATUS_EXPIRED]]) {
         const button = el(id);
@@ -4789,7 +4856,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       }
       if (el('btnRideStop')) el('btnRideStop').disabled = !canAttemptRideAction('ride-end');
       if (offerBtn) {
-        offerBtn.disabled = !canAttemptRideAction('offer');
+        offerBtn.disabled = hasOfferedRide || !canAttemptRideAction('offer') || !!offerView.checking;
         offerBtn.classList.toggle('btn-primary', !hasOfferedRide);
         offerBtn.classList.toggle('btn-danger', hasOfferedRide);
       }
@@ -5174,7 +5241,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       setPresentationText(el('driverFlowTitle'), title);
       const isDraftStatus = status === 'entwurf';
       const showNextAction = false;
-      setPresentationHidden(el('personalRideStatusRow'), isDraftStatus);
+      setPresentationHidden(el('personalRideStatusRow'), isDraftStatus || status==='angeboten');
       if (el('personalRideCardTitle')) {
         setPresentationHidden(el('personalRideCardTitle'), true);
         setPresentationText(el('personalRideCardTitle'), isDraftStatus ? '' : title);
@@ -5191,7 +5258,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       setPresentationText(el('personalRideDeparture'), departureParts.time);
       if (el('personalRideStatus')) {
         setPresentationHidden(el('personalRideStatus'), true);
-        setPresentationText(el('personalRideStatus'), isDraftStatus ? '' : title);
+        setPresentationText(el('personalRideStatus'), isDraftStatus || status==='angeboten' ? '' : title);
       }
       setPresentationText(el('personalRideStart'), protocolDriverStart() ? 'Gemeinsam vereinbarter Fahrerstart (auf Karte)' : start);
       setPresentationText(el('personalRideTarget'), target);
@@ -5207,7 +5274,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
         setPresentationHidden(badge, isDraftStatus);
         const badgeClass = 'badge ' + (status === 'aktiv' ? 'badge-aktiv' : status === 'angeboten' ? 'badge-tracking' : 'badge-aus');
         if (badge.className !== badgeClass) badge.className = badgeClass;
-        setPresentationText(badge, isDraftStatus ? '' : title);
+        setPresentationText(badge, isDraftStatus || status==='angeboten' ? '' : title);
       }
       setPresentationClass(el('personalRideSync'), 'sync-uncertain', !!sync);
       syncDriverCardHint();
@@ -6397,6 +6464,15 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       return center ? `${center.lng},${center.lat}` : '8.8,53.1';
     }
 
+    function addressCaption(value) {
+      return String(value || '').replace(/\p{L}/u,c=>c.toLocaleUpperCase('de-DE'));
+    }
+    function showSuggestionLabel(main,sub,suggestion) {
+      const title=String(getSuggestionLabel(suggestion)), address=String(getSuggestionAddress(suggestion));
+      main.textContent=addressCaption(title);
+      sub.textContent=addressCaption(address);
+    }
+
     function renderStartSearchResults(suggestions) {
       const results = el('startSearchResults');
       if (!results) return;
@@ -6407,10 +6483,9 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
         btn.className = 'target-search-result';
         const main = document.createElement('span');
         main.className = 'target-search-result-main';
-        main.textContent = getSuggestionLabel(suggestion);
         const sub = document.createElement('span');
         sub.className = 'target-search-result-sub';
-        sub.textContent = getSuggestionAddress(suggestion);
+        showSuggestionLabel(main,sub,suggestion);
         btn.append(main, sub);
         btn.addEventListener('click', () => selectStartSuggestion(suggestion));
         results.appendChild(btn);
@@ -6452,7 +6527,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       if (!mapboxId) return setStartSearchMessage('Vorschlag konnte nicht gelesen werden.', hintContext('start-search', 'startSearchInput', null, 'error', actionHintToken));
       const input = el('startSearchInput');
       if (input) {
-        input.value = getSuggestionLabel(suggestion);
+        input.value = addressCaption(getSuggestionLabel(suggestion));
         input.blur();
       }
       syncStartResetButtonUi();
@@ -6892,44 +6967,8 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       hideHint({ scopes: ['target-search', 'target-marker', 'target-reset'] });
     }
 
-    async function withdrawOfferedRideForTargetClear() {
-      let actionHintToken = beginActionHint('target-reset');
-      if (!activeRideId) return true;
-      requireAuthReady();
-      if (appState === 'ride' || existingActiveRide?.status === 'aktiv') {
-        showHint('Aktive Fahrt kann nur ueber Fahrt beenden beendet werden.', hintContext('target-reset', 'btnTargetResetLocal', 'target-edit', 'info', actionHintToken));
-        return false;
-      }
-
-      const rideId = activeRideId;
-      const guard = getAuthOperationGuard();
-      const result = await sb.rpc('finish_ride', { p_ride_id: rideId, p_terminal_status: 'abgebrochen' });
-
-      if (result.error) {
-        showHint('Online-Angebot konnte nicht zurueckgenommen werden: ' + result.error.message, hintContext('target-reset', 'btnTargetResetLocal', null, 'error', actionHintToken));
-        return false;
-      }
-      const finishedRide = firstRpcRow(result.data);
-      if (!isCurrentAuthOperationGuard(guard)) return false;
-      if (!finishedRide?.id) {
-        showHint('Online-Angebot wurde nicht zurueckgenommen. Bitte Status pruefen.', hintContext('target-reset', 'btnTargetResetLocal', null, 'error', actionHintToken));
-        return false;
-      }
-
-      activeRideId = null;
-      bumpRideOperationGeneration();
-      publishOperationKey = null;
-      existingActiveRide = null;
-      renderExistingActiveRideHint();
-      renderSheetSummary();
-      updateStartRideButton();
-      await syncRideRequests();
-      return true;
-    }
-
     async function clearDestinationTarget() {
-      const remoteClearOk = await withdrawOfferedRideForTargetClear();
-      if (!remoteClearOk) return false;
+      if (activeRideId) return false;
       clearDestinationTargetLocal();
       return true;
     }
@@ -6959,11 +6998,10 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
 
         const main = document.createElement('span');
         main.className = 'target-search-result-main';
-        main.textContent = getSuggestionLabel(suggestion);
 
         const sub = document.createElement('span');
         sub.className = 'target-search-result-sub';
-        sub.textContent = getSuggestionAddress(suggestion);
+        showSuggestionLabel(main,sub,suggestion);
 
         btn.append(main, sub);
         btn.addEventListener('click', () => selectTargetSuggestion(suggestion));
@@ -7050,7 +7088,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       if (!mapboxId) return setTargetSearchMessage('Vorschlag konnte nicht gelesen werden.', hintContext('target-search', 'targetSearchInput', null, 'error', actionHintToken));
       const input = el('targetSearchInput');
       if (input) {
-        input.value = getSuggestionLabel(suggestion);
+        input.value = addressCaption(getSuggestionLabel(suggestion));
         input.blur();
       }
       syncTargetResetButtonUi();
@@ -8025,6 +8063,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
           continue;
         }
         if (!rideRequests.length) {
+          block.hidden=true;
           const empty = document.createElement('div');
           empty.className = 'request-empty';
           empty.textContent = 'Noch keine Mitfahranfragen.';
@@ -8127,7 +8166,7 @@ function renderRideRequests(){renderRideRequestsBeforeShortR4();shortDriverReque
       }
     }
 
-    async function updateRequestDecisionBeforeShortR3(requestId,nextStatus){if(TRIP_ROLE!=='driver'||!activeRideId||v3View.pending||tripProtocol.commandSlot)return;requireAuthReady();const row=protocolRows().find(r=>r.request_id===requestId&&r.ride_id===activeRideId),key=protocolContext(),guard=getAuthOperationGuard();if(!row?.meeting?.version||row.request_status!=='offen')return;const owner={key,requestId};v3View.pending=owner;try{const rows=await protocolTransport(s=>sb.rpc('ecoride_decide_v4',{p_request:requestId,p_version:row.meeting.version,p_accept:nextStatus===REQUEST_STATUS_CONFIRMED,p_seats:row.request_seats,p_price:row.request_price}).abortSignal(s),key,'commandSlot');if(!protocolCurrent(key)||!isCurrentAuthOperationGuard(guard))return;const q=Array.isArray(rows)&&rows.length===1?rows[0]:null;if(!q||q.id!==requestId||q.ride_id!==row.ride_id)throw Error('UNCONFIRMED');await fetchRideRequests();requestDriverDataSync('rides');}catch(_){if(protocolCurrent(key)){protocolText(document.getElementById('tripNotice'),'Annahme/Ablehnung nicht bestätigt. Abgleich abwarten.');protocolRequestRead();}}finally{if(v3View.pending===owner)v3View.pending=null;if(protocolCurrent(key))protocolRender();}}
+    async function updateRequestDecisionBeforeShortR3(requestId,nextStatus){if(driverCancelBusy())return;if(TRIP_ROLE!=='driver'||!activeRideId||v3View.pending||tripProtocol.commandSlot)return;requireAuthReady();const row=protocolRows().find(r=>r.request_id===requestId&&r.ride_id===activeRideId),key=protocolContext(),guard=getAuthOperationGuard();if(!row?.meeting?.version||row.request_status!=='offen')return;const owner={key,requestId};v3View.pending=owner;try{const rows=await protocolTransport(s=>sb.rpc('ecoride_decide_v4',{p_request:requestId,p_version:row.meeting.version,p_accept:nextStatus===REQUEST_STATUS_CONFIRMED,p_seats:row.request_seats,p_price:row.request_price}).abortSignal(s),key,'commandSlot');if(!protocolCurrent(key)||!isCurrentAuthOperationGuard(guard))return;const q=Array.isArray(rows)&&rows.length===1?rows[0]:null;if(!q||q.id!==requestId||q.ride_id!==row.ride_id)throw Error('UNCONFIRMED');await fetchRideRequests();requestDriverDataSync('rides');}catch(_){if(protocolCurrent(key)){protocolText(document.getElementById('tripNotice'),'Annahme/Ablehnung nicht bestätigt. Abgleich abwarten.');protocolRequestRead();}}finally{if(v3View.pending===owner)v3View.pending=null;if(protocolCurrent(key))protocolRender();}}
 async function updateRequestDecision(id,status){return shortDecision(id,status);}
 
     function subscribeRideRequests() {
@@ -8877,6 +8916,144 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       syncSeatsPriceControlsUi();
     }
 
+    let cancelDialogState = null;
+    function driverCancelBusy() {
+      return !!(cancelDialogState?.pending || cancelRideContext?.pending);
+    }
+    function assignmentBusy() {
+      return !!(shortUi.pending || v3View.pending || tripProtocol.commandSlot || tripProtocol.pending);
+    }
+    function acceptedKey(rows) {
+      return JSON.stringify(rows.map(r=>[r.id,r.mitfahrer_id,r.seats]).sort());
+    }
+    function confirmedCount(rows) {
+      const ids=new Set(rows.map(r=>r.mitfahrer_id).filter(Boolean));
+      return ids.size===rows.length ? 'Bestätigte Personen: '+ids.size+'.'
+        : 'Angenommene Anfragen: '+rows.length+'.';
+    }
+    function cancellationFacts() {
+      const fresh=getDriverFreshnessState('requests');
+      const rows=rideRequests.filter(r=>r.ride_id===activeRideId && r.status==='angenommen');
+      const related=protocolRows().filter(r=>r.request_status==='angenommen');
+      const inconsistent=protocolCurrent(tripProtocol.key) && (tripProtocol.error || v3View.error ||
+        related.some(r=>!rows.some(q=>q.id===r.request_id)) ||
+        protocolRows().some(r=>r.request_status!=='angenommen' && rows.some(q=>q.id===r.request_id)));
+      const known=!!fresh.syncedAt && !fresh.reason && !rideRequestsFetchError && !inconsistent &&
+        !driverDataStaleReason && navigator.onLine && Date.now()-fresh.syncedAt.getTime()<60000;
+
+      const text=!known?'Die Zahl der bestätigten Mitfahrer ist derzeit nicht verlässlich verfügbar.':
+        confirmedCount(rows);
+      const key=JSON.stringify([text,rows.map(r=>[r.id,r.mitfahrer_id,r.seats]).sort(),
+        related.map(r=>[r.request_id,r.request_seats]).sort()]);
+      return {text,key,accepted:known?acceptedKey(rows):null};
+    }
+
+    function syncCancelAction(offered) {
+      const trigger=el('cancelOffer'),dialog=el('cancelDialog');
+      setPresentationHidden(el('cancelArea'),!offered);
+      trigger.disabled=!offered || !canAttemptRideAction('offer') || performance.now()<offerView.unlock;
+      const state=cancelDialogState;
+      if (!state || state.pending) return;
+      if (!offered || !isCurrentAuthOperationGuard(state.guard) || state.client!==sb) {
+        dialog.close();
+        cancelDialogState=null;
+        return;
+      }
+      if (state.key!==cancellationFacts().key) {
+        dialog.close();
+        cancelDialogState=null;
+        el('cancelNotice').textContent='Zuordnung geändert. Bitte Stornierung erneut prüfen.';
+      }
+    }
+
+    function installCancelDialog() {
+      const dialog=el('cancelDialog'),keep=el('keepRide'),yes=el('confirmCancel');
+      el('cancelOffer').addEventListener('click',e=>{
+        if (assignmentBusy()) {
+          el('cancelNotice').textContent='Anfragen werden noch verarbeitet. Bitte danach erneut prüfen.';
+          return;
+        }
+        if (!e.isTrusted || dialog.open || cancelDialogState || !document.hasFocus() ||
+            document.hidden || !hasConfirmedRideStatus('angeboten') ||
+            performance.now()<offerView.unlock || !canAttemptRideAction('offer')) return;
+        const facts=cancellationFacts();
+        cancelDialogState={guard:getAuthOperationGuard(),key:facts.key,accepted:facts.accepted,client:sb,pending:false};
+        el('cancelPeople').textContent=facts.text;
+        el('cancelNotice').textContent='';
+        el('cancelStatus').textContent='';
+        keep.disabled=false;
+        yes.disabled=false;
+        dialog.showModal();
+        keep.focus({preventScroll:true});
+      });
+      const dismiss=()=>{
+        if (cancelDialogState?.pending) return;
+        cancelDialogState=null;
+        dialog.close();
+      };
+      keep.addEventListener('click',dismiss);
+      dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+      yes.addEventListener('click',async e=>{
+        const state=cancelDialogState;
+        if (!e.isTrusted || !dialog.open || !state || state.pending || yes.disabled) return;
+        syncCancelAction(hasConfirmedRideStatus('angeboten'));
+        if (state!==cancelDialogState) return;
+        if (assignmentBusy() || document.hidden || !document.hasFocus() || !navigator.onLine ||
+            performance.now()<offerView.unlock || !canAttemptRideAction('offer')) {
+          el('cancelStatus').textContent='Stornierung derzeit nicht möglich. Bitte Fahrtstatus prüfen.';
+          return;
+        }
+        state.pending=true;
+        keep.disabled=yes.disabled=true;
+        el('cancelStatus').textContent='Stornierung wird geprüft…';
+        const token=beginActionHint('offer'),ui=beginRideActionUi('cancelOffer');
+        let confirmed=false,review=false;
+        const current=()=>state===cancelDialogState && dialog.open &&
+          isCurrentRideActionUi(ui) && state.client===sb && isCurrentAuthOperationGuard(state.guard) &&
+          hasConfirmedRideStatus('angeboten') && !assignmentBusy();
+        const epoch=rideRequestsEpoch;
+        const sequence=rideRequestsQuerySequence;
+        try {
+          // Never infer an empty passenger list from a stale or failed read.
+          const query=state.client.from('requests').select('id,ride_id,mitfahrer_id,status,seats')
+            .eq('ride_id',state.guard.rideId).eq('status','angenommen');
+          const {data,error}=await readRideTrackingStatus(query,current,null,true,'requests');
+          if (error || !Array.isArray(data) || data.some(r=>!r?.id || r.ride_id!==state.guard.rideId ||
+              r.status!=='angenommen') || !current() || document.hidden || !document.hasFocus() ||
+              !navigator.onLine || !canAttemptRideAction('offer',ui)) return;
+          const local=cancellationFacts();
+          const accepted=acceptedKey(data);
+          if (accepted!==state.accepted || local.key!==state.key ||
+              epoch!==rideRequestsEpoch || sequence!==rideRequestsQuerySequence) {
+            state.key=local.key;
+            state.accepted=accepted;
+            el('cancelPeople').textContent=confirmedCount(data);
+            el('cancelStatus').textContent='Zuordnung aktualisiert. Bitte erneut bestätigen.';
+            review=true;
+            return;
+          }
+          confirmed=await cancelOfferedRide(token,ui);
+        } catch (_) {
+          // A transport failure does not prove that the ride was cancelled.
+        } finally {
+          if (review && current()) {
+            state.pending=false;
+            keep.disabled=false;
+            keep.focus({preventScroll:true});
+            setTimeout(()=>{if (state===cancelDialogState && !state.pending) yes.disabled=false;},660);
+          } else if (cancelDialogState===state) {
+            cancelDialogState=null;
+            dialog.close();
+            if (!confirmed && isCurrentAuthOperationGuard(ui.guard) && state.client===sb)
+              el('cancelNotice').textContent='Stornierung nicht bestätigt. Bitte Fahrtstatus prüfen.';
+          }
+          finishRideActionUi(ui);
+          guardSecondTap();
+        }
+      });
+    }
+    installCancelDialog();
+
     async function cancelOfferedRide(actionHintToken = beginActionHint('offer'), uiContext = null) {
       requireAuthReady();
       if (navigator.onLine === false) { showHint('Diese Fahrtaktion benötigt eine Onlineverbindung.', hintContext('offer','btnRideOffer',null,'error',actionHintToken)); return false; }
@@ -8885,7 +9062,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
         updateStartRideButton();
         return false;
       }
-      if (!canAttemptRideAction('offer', uiContext)) return false;
+      if (assignmentBusy() || !canAttemptRideAction('offer', uiContext)) return false;
       const rideId = activeRideId;
       bumpRideOperationGeneration();
       const guard = getAuthOperationGuard();
@@ -8964,13 +9141,12 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
 
     async function offerRide(intent) {
       let actionHintToken = beginActionHint('offer');
-      if (!intent || !canAttemptRideAction('offer') || intent.cancel!==hasConfirmedRideStatus('angeboten')) return;
+      if (!intent || intent.cancel || !canAttemptRideAction('offer') || hasConfirmedRideStatus('angeboten')) return;
       const btn = el('btnRideOffer');
-      const isCancelling = intent.cancel;
       if (!intent.verify) {
-        if (!isCancelling && attemptDriverRequired('offer')) return;
+        if (attemptDriverRequired('offer')) return;
         if (showActionPrerequisites('offer', actionHintToken) || appState!=='tracking') return;
-        if (!isCancelling && (!intent.quote || !quoteFresh(intent.quote))) {
+        if (!intent.quote || !quoteFresh(intent.quote)) {
           resetOfferPreview();
           driverFieldError('offer',btn,'Prüfung noch offen. Bitte danach erneut anbieten.',true);
           return;
@@ -8982,26 +9158,20 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       }
       const uiContext = beginRideActionUi('btnRideOffer');
       btn.disabled = true;
-      btn.firstElementChild.textContent = isCancelling ? 'Storniere…' : intent.verify ? 'Prüfe Status…' : 'Biete an…';
+      btn.firstElementChild.textContent = intent.verify ? 'Prüfe Status…' : 'Biete an…';
       btn.lastElementChild.hidden = true;
       hideHint({ scope: 'offer', token: actionHintToken });
       clearDriverError('offer');
       try {
         if (intent.verify) {
           await reconcileOffer(intent.verify,uiContext.guard);
-        } else if (isCancelling) {
-          await cancelOfferedRide(actionHintToken, uiContext);
         } else {
           await ensureRideOffered(actionHintToken, uiContext, intent);
         }
       } catch (error) {
-        if (isCancelling && actionHintToken.phase === 'confirmed') {
-          log('CANCEL CONFIRMED; PRESENTATION ERROR: ' + (error?.message || error));
-          return;
-        }
         if (!isCurrentRideActionUi(uiContext)) return;
-        log((isCancelling ? 'RIDE CANCEL ERROR: ' : 'RIDE OFFER ERROR: ') + error.message);
-        showHint((isCancelling ? 'Stornierung nicht bestätigt: ' : 'Fahrt konnte noch nicht angeboten werden: ') + error.message, rideHintFailureContext('offer', 'btnRideOffer', actionHintToken));
+        log('RIDE OFFER ERROR: ' + error.message);
+        showHint('Fahrt konnte noch nicht angeboten werden: ' + error.message, rideHintFailureContext('offer', 'btnRideOffer', actionHintToken));
       } finally {
         finishRideActionUi(uiContext);
       }
@@ -10322,48 +10492,5 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
   for (const type of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','touchcancel','click','dblclick','wheel','keydown','keyup']) overlay.addEventListener(type,event=>event.stopPropagation());
 })();
   </script>
-<!-- ECORIDE_V7_LOADED_BEGIN -->
-
-<script id="ecoLoadedDiagnosis">
-/* Local loaded-document diagnosis only. No application callbacks or I/O. */
-(() => {
-  'use strict';
-  const BUILD = 'ecoride-n4r3-loaded-20261125-local-r1';
-  const BASE = 'b7974ba4cd33bda853b31b47e771721b48ceaf4d9e5f0e574b18035679c75442';
-  const EXPECTED = [{"src":"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","id":"","type":"","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"src":"https://api.mapbox.com/mapbox-gl-js/v3.17.0/mapbox-gl.js","id":"","type":"","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"src":"config.js","id":"","type":"","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},{"src":"","id":"","type":"","sha256":"94c5794ca905c9e975a28ee3fc28a264989e168138ff31e32e9ff955eb1d2a87"},{"src":"","id":"targetDiagModule","type":"","sha256":"072b42d5e0e403491446d360a7bf349c85f682e3a8296561064e875ec36f5471"}];
-  const self = document.currentScript;
-  const button = document.getElementById('ecoLoadedCheck');
-  const output = document.getElementById('ecoLoadedResult');
-  if (!self || !button || !output) return;
-  button.addEventListener('click', async () => {
-    output.textContent = 'UNBESTÄTIGT – Prüfung läuft.';
-    button.disabled = true;
-    try {
-      if (!globalThis.crypto?.subtle || typeof TextEncoder !== 'function') throw Error('Prüffunktion fehlt');
-      if (location.origin !== 'https://nuc15.tail2b8c80.ts.net' || location.pathname !== '/gps-auth-v1-test/') throw Error('Zieladresse stimmt nicht');
-      if (document.querySelectorAll('#ecoLoadedVersion').length !== 1 || document.querySelectorAll('#ecoLoadedCheck').length !== 1 || document.querySelectorAll('#ecoLoadedResult').length !== 1) throw Error('Anzeige nicht eindeutig');
-      if (document.getElementById('ecoLoadedBuild')?.textContent !== BUILD) throw Error('Buildanzeige verändert');
-      const scripts = Array.from(document.scripts).filter(node => node !== self);
-      if (scripts.length !== EXPECTED.length) throw Error('Scriptanzahl stimmt nicht');
-      for (let i = 0; i < scripts.length; i++) {
-        const node = scripts[i], expected = EXPECTED[i];
-        for (const key of ['src', 'id', 'type']) {
-          if ((node.getAttribute(key) || '') !== expected[key]) throw Error('Scriptbindung stimmt nicht');
-        }
-        const bytes = new TextEncoder().encode(node.textContent);
-        const digest = await crypto.subtle.digest('SHA-256', bytes);
-        const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-        if (hex !== expected.sha256) throw Error('Inlinequelle stimmt nicht');
-      }
-      output.textContent = 'QUELLBINDUNG OK · ' + BUILD + '\nBasis-Sender SHA256: ' + BASE + '\nInlinequellen und Scriptverweise dieses Dokuments passen. Kein Voll-HTML-, Backend-, GPS- oder Geräteabnahme-PASS.';
-    } catch (_) {
-      output.textContent = 'UNBESTÄTIGT – Ziel, Anzeige oder geladene Scriptquellen passen nicht / Prüfung nicht verfügbar. Kein Versionsnachweis.';
-    } finally {
-      button.disabled = false;
-    }
-  });
-})();
-</script>
-<!-- ECORIDE_V7_LOADED_END -->
 </body>
 </html>

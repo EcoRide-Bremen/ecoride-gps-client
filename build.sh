@@ -14,6 +14,8 @@ if (missing.length) {
   process.exit(1);
 }
 const config = Object.fromEntries(Object.entries(fields).map(([field, name]) => [field, process.env[name]]));
+const commit = process.env.CF_PAGES_COMMIT_SHA || '';
+config.commitSha = /^[a-f0-9]{40}$/i.test(commit) ? commit : 'unbekannt';
 const json = JSON.stringify(config).replace(/[<\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 try {
   fs.writeFileSync('config.js', 'window.ER_CONFIG = ' + json + ';\n');
