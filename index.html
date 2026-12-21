@@ -2905,17 +2905,21 @@ function shortInstall(){
   const inputs = new Set(['startLat','startLng','zielLat','zielLng','plaetze','preis','abfahrtDatum','abfahrtZeit']);
   for (const type of ['input','change']) el('sheet-content').addEventListener(type, event => {
     if (!inputs.has(event.target.id)) return;
-    // Touch can finish before the focused field commits. The refresh then
-    // disables the button and Chromium may deliver no click at all.
-    const press=offerView.press, intent=press?.snapshot;
-    const retry=event.isTrusted && event.type==='change' && press?.field===event.target &&
-      intent?.revision===offerView.revision && intent.generation===offerView.generation &&
-      !intent.cancel && !intent.verify && quoteFresh(intent.quote);
-    resetOfferPreview();
-    if (retry && offerView.draft?.key===intent.quote.draft.key) {
-      // Mouse commits before pointerup, touch afterwards. Both facts are required.
-      if (press.released) offerView.draft.retryMode=intent.quote.mode;
-      else press.retryDraft=offerView.draft;
+    const press=offerView.press, snap=press?.snapshot;
+    const commit=event.isTrusted && type==='change' && press?.field===event.target &&
+      !press.committed && snap && !snap.cancel && !snap.verify &&
+      snap.revision===offerView.revision && snap.generation===offerView.generation &&
+      snap.values===offerInputValues() && snap.key===readOfferDraft()?.key;
+    // A seat/price edit cannot change the departure. Keep only the displayed
+    // classification, never its authority to write or a pending intention.
+    const retain=commit || ['preis','plaetze'].includes(event.target.id);
+    if (!commit) offerView.press=null;
+    resetOfferPreview(retain ? offerView.display : null);
+    if (commit && snap.key===offerView.draft?.key && snap.generation===offerView.generation &&
+        snap.revision+1===offerView.revision) {
+      press.committed=true;
+      snap.revision=offerView.revision;
+      press.fallback?.();
     }
   }, true);
   for (const type of ['pageshow','pagehide','online','offline']) window.addEventListener(type, resetOfferPreview);
@@ -2925,10 +2929,16 @@ function shortInstall(){
   paintOfferAction();
 }
 
-// A quote is read-only. Never use the command slot or carry a gesture across a new quote.
+// A displayed mode is not permission to publish. A released gesture owns one fresh check.
+function offerInputValues() {
+  const raw=el('preis').value;
+  const price=parseSeatPriceStrictValue(raw);
+  return JSON.stringify([el('abfahrtDatum').value,el('abfahrtZeit').value,
+    el('plaetze').value,Number.isFinite(price)?price:raw]);
+}
 const offerView = {
   draft:null, quote:null, failed:false, revision:0, request:null, timer:null,
-  meaning:null, generation:0, unlock:0, cooldown:null, press:null
+  meaning:null, generation:0, unlock:0, cooldown:null, press:null, display:null, checking:null
 };
 function offerDraftKey(ride,route) {
   return JSON.stringify([protocolContext(),ride.payload,selectedRouteId,route.distanceM,route.roadDistanceVerified]);
@@ -2943,7 +2953,7 @@ function readOfferDraft() {
     if (!route || !Array.isArray(route.coords) || route.coords.length<2 || !ride.abfahrtZeit) return null;
     const context=protocolContext();
     const key=offerDraftKey(ride,route);
-    return {key,context,client:sb,at:ride.abfahrtZeit,road:route.roadDistanceVerified===true &&
+    return {key,context,client:sb,route,at:ride.abfahrtZeit,road:route.roadDistanceVerified===true &&
       Number.isFinite(route.distanceM) && route.distanceM>=0};
   } catch (_) { return null; }
 }
@@ -2952,24 +2962,29 @@ function invalidateOfferQuote() {
   clearTimeout(offerView.timer);
   offerView.request?.abort();
   offerView.request=null;
+  offerView.display=null;
+  offerView.checking=null;
   offerView.revision++;
   offerView.quote=null;
   offerView.failed=false;
   offerView.draft=null;
 }
-function resetOfferPreview() {
+function resetOfferPreview(display=null) {
   invalidateOfferQuote();
-  paintOfferAction();
+  if (display?.draft && display.draft.client===sb && protocolCurrent(display.draft.context))
+    offerView.display=display;
+  paintOfferAction(true);
 }
 function sameOfferDraft(draft) {
+  const current=readOfferDraft();
   return draft && draft===offerView.draft && sb===draft.client &&
-    protocolCurrent(draft.context) && readOfferDraft()?.key===draft.key;
+    protocolCurrent(draft.context) && current?.key===draft.key && current.route===draft.route;
 }
 function quoteFresh(q) {
   return q && q===offerView.quote && q.draft===offerView.draft &&
     performance.now()<q.until && Date.now()<q.wallUntil;
 }
-async function fetchOfferQuote(draft) {
+async function fetchOfferQuote(draft, check=null) {
   if (!sameOfferDraft(draft)) return;
   const controller=new AbortController();
   offerView.request=controller;
@@ -2978,7 +2993,7 @@ async function fetchOfferQuote(draft) {
   try {
     const result=await Promise.race([
       draft.client.rpc('ecoride_publish_quote_v2',{p_at:draft.at}).abortSignal(controller.signal),
-      new Promise((_,reject)=>{deadline=setTimeout(()=>{controller.abort();reject(Error('timeout'));},15000);})
+      new Promise((_,reject)=>{deadline=setTimeout(()=>{controller.abort();reject(Error('timeout'));},check ? Math.max(0,check.deadline-start) : 15000);})
     ]);
     if (controller!==offerView.request || !sameOfferDraft(draft)) return;
     const q=result?.data;
@@ -2993,8 +3008,20 @@ async function fetchOfferQuote(draft) {
     const ttl=remaining-(q.mode==='regular'?1800000:0);
     const until=start+ttl, wallUntil=wall+ttl;
     const left=Math.min(until-performance.now(),wallUntil-Date.now());
-    if (left>0) offerView.quote={draft,mode:q.mode,until,wallUntil};
-    offerView.timer=setTimeout(resetOfferPreview, Math.min(2147483000,Math.max(250,left+1)));
+    if (left>0) {
+      offerView.quote={draft,mode:q.mode,until,wallUntil};
+      if (check) check.response=offerView.quote;
+      if (draft.previewError) {
+        clearDriverError('offer');
+        draft.previewError=false;
+      }
+    }
+    // A reply at the exact boundary is already stale. Reclassify read-only,
+    // keeping the previous meaning only for the change notice.
+    if (left<=0) {
+      draft.previousMode=check?.intent.mode || offerView.display?.mode || draft.previousMode;
+      offerView.timer=setTimeout(()=>fetchOfferQuote(draft),250);
+    } else offerView.timer=setTimeout(resetOfferPreview,Math.min(2147483000,left+1));
   } catch (_) {
     if (controller===offerView.request && sameOfferDraft(draft)) offerView.failed=true;
   } finally {
@@ -3002,19 +3029,24 @@ async function fetchOfferQuote(draft) {
     if (controller===offerView.request) {
       offerView.request=null;
       paintOfferAction();
+      if (check && offerView.checking===check) finishOfferCheck(check);
     }
   }
 }
 
-function paintOfferAction() {
+function paintOfferAction(alreadyReset=false) {
   const b=el('btnRideOffer');
   if (!b || b.dataset.hintActionBusy) return;
   const cancel=hasConfirmedRideStatus('angeboten');
   const uncertain=!activeRideId && pendingOfferKey();
   const draft=uncertain ? null : readOfferDraft();
   if (draft?.key!==offerView.draft?.key || draft?.client!==offerView.draft?.client ||
+      draft?.route!==offerView.draft?.route ||
       (offerView.quote && !quoteFresh(offerView.quote))) {
-    invalidateOfferQuote();
+    const display=offerView.display;
+    if (!alreadyReset) invalidateOfferQuote();
+    if (display && draft && display.draft.at===draft.at && display.draft.route===draft.route &&
+        display.draft.client===sb && protocolCurrent(display.draft.context)) offerView.display=display;
     clearDriverError('offer');
     if (draft) {
       offerView.draft=draft;
@@ -3022,7 +3054,11 @@ function paintOfferAction() {
     }
   }
   const q=offerView.quote;
-  const mode=cancel?'cancel':uncertain?'verify':q?.mode || (draft?'waiting':'draft');
+  const old=offerView.display;
+  const validDisplay=old && !cancel && !uncertain && old.draft.client===sb &&
+    protocolCurrent(old.draft.context) && performance.now()<old.until && Date.now()<old.wallUntil;
+  offerView.display=q || (validDisplay ? old : null);
+  const mode=cancel?'cancel':uncertain?'verify':offerView.display?.mode || (draft?'waiting':'draft');
   const meaning=JSON.stringify([protocolContext(),mode]);
   const label=cancel?'Fahrt stornieren':uncertain?'Angebotsstatus prüfen':'Fahrt anbieten';
   if (meaning!==offerView.meaning) {
@@ -3037,27 +3073,83 @@ function paintOfferAction() {
   const note=b.lastElementChild;
   if (note.hidden!==(mode!=='short')) note.hidden=mode!=='short';
   b.disabled=!canAttemptRideAction('offer') || performance.now()<offerView.unlock ||
-    (mode==='waiting' && !offerView.failed);
-  if (offerView.draft?.retryMode && q && !b.disabled && !document.hidden) {
-    const sameMode=offerView.draft.retryMode===mode;
-    delete offerView.draft.retryMode;
-    if (sameMode) showOfferRetryHint();
+    !!offerView.checking || (mode==='waiting' && !offerView.failed);
+  const previous=offerView.draft?.previousMode || old?.mode;
+  if (q) delete q.draft.previousMode;
+  if (q && previous && previous!==q.mode) {
+    showHint(q.mode==='short'
+      ? 'Dein Angebot ist jetzt kurzfristig. Bitte bestätige deine Fahrtzusage.'
+      : 'Dein Angebot ist jetzt regulär. Bitte tippe erneut auf Fahrt anbieten.',
+      {...hintContext('offer','btnRideOffer'),kind:'offer-retry'});
   }
 }
 
-function showOfferRetryHint() {
-  if (!activeActionHint && !driverErrorNodes.has('offer'))
-    showHint('Eingabe übernommen, bitte erneut tippen.', {...hintContext('offer','btnRideOffer'),kind:'offer-retry'});
+function guardSecondTap() {
+  offerView.unlock=Math.max(offerView.unlock,performance.now()+650);
+  clearTimeout(offerView.cooldown);
+  offerView.cooldown=setTimeout(paintOfferAction,660);
+  paintOfferAction();
+}
+
+function finishOfferCheck(check) {
+  const {intent,draft,response}=check;
+  // Consume before calling any action, including on failure. Never retry a write.
+  offerView.checking=null;
+  paintOfferAction();
+  if (intent.revision!==offerView.revision || !sameOfferDraft(draft) ||
+      intent.values!==offerInputValues() || intent.key!==draft.key ||
+      intent.client!==sb || !protocolCurrent(intent.context) || !document.hasFocus()) return;
+  if (!response || !quoteFresh(response) || performance.now()>=check.deadline) {
+    guardSecondTap();
+    draft.previewError=true;
+    driverFieldError('offer',el('btnRideOffer'),'Prüfung nicht abgeschlossen. Bitte erneut anbieten.');
+    return;
+  }
+  if (response.mode!==intent.mode || intent.generation!==offerView.generation ||
+      !offerSnapshot() || pendingOfferKey() || activeRideId) return;
+  void offerRide({...intent,quote:response});
+  // Also cover an immediate, definitive rejection of the write.
+  guardSecondTap();
+}
+
+function checkOfferOnce(intent) {
+  if (attemptDriverRequired('offer')) return;
+  const draft=offerView.draft;
+  if (!intent.mode || !intent.key || !sameOfferDraft(draft) ||
+      draft.key!==intent.key || intent.values!==offerInputValues()) {
+    if (!intent.mode && draft) resetOfferPreview();
+    if (offerView.draft) offerView.draft.previewError=true;
+    driverFieldError('offer',el('btnRideOffer'),'Prüfung noch offen. Bitte danach erneut anbieten.');
+    return;
+  }
+  clearDriverError('offer');
+  clearTimeout(offerView.timer);
+  offerView.request?.abort();
+  offerView.quote=null;
+  offerView.failed=false;
+  draft.previousMode=intent.mode;
+  const check={intent,draft,deadline:intent.started+10000};
+  offerView.checking=check;
+  paintOfferAction();
+  void fetchOfferQuote(draft,check);
 }
 
 function offerSnapshot() {
   const b=el('btnRideOffer');
-  if (b.disabled || document.hidden || b.hidden || b.dataset.hintActionBusy) return null;
-  return {generation:offerView.generation,revision:offerView.revision,quote:offerView.quote,
+  if (b.disabled || document.hidden || !document.hasFocus() || b.hidden || b.dataset.hintActionBusy) return null;
+  return {started:performance.now(),generation:offerView.generation,revision:offerView.revision,quote:offerView.quote,
+    mode:offerView.display?.mode,values:offerInputValues(),key:readOfferDraft()?.key,
     context:protocolContext(),client:sb,cancel:hasConfirmedRideStatus('angeboten'),
     verify:!activeRideId && pendingOfferKey()};
 }
 function installOfferGesture(b) {
+  let suppressClickUntil=0;
+  function abandon() {
+    // Drop the old press (also its keyup), not all future assistive clicks.
+    suppressClickUntil=performance.now()+650;
+    offerView.press=null;
+    if (offerView.checking) resetOfferPreview(offerView.display);
+  }
   function arm(kind) {
     // Snapshot what was painted BEFORE checking for any newly changed conditions.
     const snapshot=offerSnapshot();
@@ -3067,17 +3159,27 @@ function installOfferGesture(b) {
   b.addEventListener('pointerdown', e=>{
     if (e.isTrusted && e.button===0 && e.isPrimary) arm(e.pointerId);
   });
-  b.addEventListener('pointerup',e=>{
+  window.addEventListener('pointerup',e=>{
     const press=offerView.press;
-    if (!e.isTrusted || !e.isPrimary || e.button!==0 || press?.kind!==e.pointerId ||
-        !b.contains(document.elementFromPoint(e.clientX,e.clientY))) return;
-    press.released=true;
-    if (press.retryDraft && press.retryDraft===offerView.draft) {
-      press.retryDraft.retryMode=press.snapshot.quote.mode;
-      paintOfferAction();
+    if (!e.isTrusted || press?.kind!==e.pointerId) return;
+    if (!e.isPrimary || e.button!==0 || !b.contains(document.elementFromPoint(e.clientX,e.clientY))) {
+      offerView.press=null;
+      return;
     }
-  });
-  b.addEventListener('pointercancel',()=>{offerView.press=null;});
+    press.released=true;
+    // Touch may commit the focused field after pointerup and suppress click.
+    // Mouse may commit before pointerup. Only the same physical release counts.
+    press.fallback=()=>{
+      if (press.committed) setTimeout(()=>{
+        if (offerView.press===press) release(press.kind);
+      },0);
+    };
+    press.fallback();
+  },true);
+  window.addEventListener('pointercancel',abandon,true);
+  window.addEventListener('contextmenu',abandon,true);
+  window.addEventListener('blur',abandon);
+  window.addEventListener('keydown',e=>{if (e.key==='Escape') abandon();},true);
   b.addEventListener('blur',()=>{offerView.press=null;});
   b.addEventListener('keydown',e=>{
     if (!e.isTrusted || !['Enter',' '].includes(e.key)) return;
@@ -3086,22 +3188,21 @@ function installOfferGesture(b) {
   });
   function release(kind) {
     const press=offerView.press;
+    if (!press || press.kind!==kind || (typeof kind==='number' && !press.released)) return;
+    if (!press.snapshot || performance.now()-press.snapshot.started>1500) return abandon();
+    if (press.field===document.activeElement && ['preis','plaetze','abfahrtZeit','abfahrtDatum'].includes(press.field?.id))
+      press.field.blur();
+    if (offerView.press!==press) return;
     offerView.press=null;
-    const intent=press?.snapshot;
+    const intent=press.snapshot;
     paintOfferAction();
-    if (!intent || press.kind!==kind || !offerSnapshot() ||
-        intent.client!==sb || !protocolCurrent(intent.context) ||
-        intent.generation!==offerView.generation ||
-        intent.quote!==offerView.quote || intent.cancel!==hasConfirmedRideStatus('angeboten') ||
+    if (!intent || !offerSnapshot() || intent.client!==sb || !protocolCurrent(intent.context) ||
+        intent.generation!==offerView.generation || intent.revision!==offerView.revision ||
+        intent.cancel!==hasConfirmedRideStatus('angeboten') ||
         intent.verify!==(!activeRideId && pendingOfferKey())) return;
-    if (intent.revision!==offerView.revision) {
-      // A focused field can commit between pointerdown and click. Feedback only.
-      if (!intent.cancel && !intent.verify && !activeRideId && canAttemptRideAction('offer')) {
-        if (!attemptDriverRequired('offer')) showOfferRetryHint();
-      }
-      return;
-    }
-    void offerRide(intent);
+    if (intent.cancel || intent.verify) {
+      if (intent.quote===offerView.quote) void offerRide(intent);
+    } else if (intent.mode===offerView.display?.mode) checkOfferOnce(intent);
   }
   b.addEventListener('keyup',e=>{
     if (!e.isTrusted || !['Enter',' '].includes(e.key)) return;
@@ -3110,7 +3211,7 @@ function installOfferGesture(b) {
   });
   b.addEventListener('click',e=>{
     if (!e.isTrusted) return;
-    if (e.detail===0 && !offerView.press) arm('accessible');
+    if (e.detail===0 && !offerView.press && performance.now()>=suppressClickUntil) arm('accessible');
     release(e.detail===0?'accessible':offerView.press?.kind);
   });
 }
