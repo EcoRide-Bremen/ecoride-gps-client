@@ -2208,7 +2208,7 @@ body .guide-invalid{
   text-align:left;align-items:flex-start;text-transform:none;
 }
 :is(#startSearchResults,#targetSearchResults) .target-search-result span {width:100%;text-align:left;text-transform:none}
-#cancelArea {margin-top:16px;padding-top:16px;border-top:1px solid var(--status-border)}
+button:disabled[data-tap-lock] {opacity:1;transition:none}
 #cancelOffer,#confirmCancel {background:#bb2635;color:white;border-color:#bb2635}
 #cancelPeople:empty {display:none}
 #cancelDialog {width:min(90vw,390px);border:1px solid var(--panel-border);border-radius:16px;padding:20px;color:var(--fg);background:var(--panel-bg,#17202d)}
@@ -3062,6 +3062,12 @@ async function fetchOfferQuote(draft, check=null) {
   }
 }
 
+// Only the double-tap delay retains the ready colour, never a business lock.
+function setRideActionDisabled(button, blocked, tapLock) {
+  button.disabled=!!(blocked || tapLock);
+  button.toggleAttribute('data-tap-lock', !blocked && !!tapLock);
+}
+
 function paintOfferAction(alreadyReset=false) {
   const b=el('btnRideOffer');
   if (!b || b.dataset.hintActionBusy) return;
@@ -3104,10 +3110,10 @@ function paintOfferAction(alreadyReset=false) {
   syncCancelAction(cancel);
   if (cancel) {
     el('offerFocusFeedback').textContent='';
-    el('btnRideStart').disabled=performance.now()<offerView.unlock || !canAttemptRideAction('ride-start');
+    setRideActionDisabled(el('btnRideStart'), !canAttemptRideAction('ride-start'), performance.now()<offerView.unlock);
   }
-  b.disabled=cancel || !canAttemptRideAction('offer') || performance.now()<offerView.unlock ||
-    !!offerView.checking || (mode==='waiting' && !offerView.failed);
+  setRideActionDisabled(b, cancel || !canAttemptRideAction('offer') || !!offerView.checking ||
+    (mode==='waiting' && !offerView.failed), performance.now()<offerView.unlock);
   const previous=offerView.draft?.previousMode || old?.mode;
   if (q) delete q.draft.previousMode;
   if (q && previous && previous!==q.mode) {
@@ -4185,7 +4191,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
     }
 
     function withoutCountry(value) {
-      return String(value || '').trim().replace(/(?:^|,\s*)Deutschland\s*$/iu,'').trim();
+      return String(value || '').trim().replace(/(?:^|[,\n]\s*)(?:Deutschland|Germany)\s*$/iu,'').trim();
     }
 
     function readAddressParts(feature, suggestion = null) {
@@ -4311,7 +4317,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       const binding = presentationAddresses[role];
       if (!binding || binding.scope!==captionScope(getCardConfirmedRide()) || binding.authGeneration !== authGeneration || binding.userId !== authUser?.id
         || binding.coordinate !== addressCoordinateKey(lat, lng)) return '';
-      return addressPartsText(binding.parts);
+      return withoutCountry(addressPartsText(binding.parts));
     }
 
     function displayPresentationAddress(role, lat, lng, empty = '') {
@@ -4351,7 +4357,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
         }
         read = { key, controller: new AbortController(), consumers: new Set(), done: false, text: '', parts: null };
         presentationAddressReads.set(key, read);
-        const params = new URLSearchParams({ longitude: String(lng), latitude: String(lat), access_token: CONFIG.mapboxToken });
+        const params = new URLSearchParams({ longitude: String(lng), latitude: String(lat), language: 'de', access_token: CONFIG.mapboxToken });
         read.promise = Promise.resolve().then(() => {
           if (read.controller.signal.aborted || presentationAddressReads.get(key) !== read) return null;
           return fetch('https://api.mapbox.com/search/searchbox/v1/reverse?' + params, { signal: read.controller.signal });
@@ -4934,13 +4940,13 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
         setPresentationHidden(button, !visible);
         setPresentationHidden(button?.closest?.('.driver-ride-action'), !visible);
       }
-      if (el('btnRideStop')) el('btnRideStop').disabled = rideSwitchLocked() || !canAttemptRideAction('ride-end');
+      if (el('btnRideStop')) setRideActionDisabled(el('btnRideStop'), !canAttemptRideAction('ride-end'), rideSwitchLocked());
       if (offerBtn) {
-        offerBtn.disabled = hasOfferedRide || !canAttemptRideAction('offer') || !!offerView.checking;
+        setRideActionDisabled(offerBtn, hasOfferedRide || !canAttemptRideAction('offer') || !!offerView.checking, performance.now()<offerView.unlock);
         offerBtn.classList.toggle('btn-primary', !hasOfferedRide);
         offerBtn.classList.toggle('btn-danger', hasOfferedRide);
       }
-      if (startBtn) { startBtn.disabled = !hasOfferedRide || rideSwitchLocked() || performance.now()<offerView.unlock || !canAttemptRideAction('ride-start'); if(!startBtn.dataset.hintActionBusy)startBtn.textContent=hasOfferedRide?'Fahrt starten':'Fahrt starten – zuerst anbieten'; }
+      if (startBtn) { setRideActionDisabled(startBtn, !hasOfferedRide || !canAttemptRideAction('ride-start'), rideSwitchLocked() || performance.now()<offerView.unlock); if(!startBtn.dataset.hintActionBusy)startBtn.textContent=hasOfferedRide?'Fahrt starten':'Fahrt starten – zuerst anbieten'; }
       syncStartMarkerDraggable();
       syncStartPointControlsUi();
       syncDestinationTargetControlsUi();
@@ -5382,14 +5388,14 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
           + (isValid ? '' : ' disabled')
           + (isValid && routeSelectionLocked && !isActive ? ' locked' : '');
         card.innerHTML = `<div class="route-card-label">${route.label}</div>`
-          + `<div class="route-card-meta">📐 ${fmtDist(route.distanceM)} · ⏱ ${fmtDur(route.durationS)}</div>`;
+          + `<div class="route-card-meta">📐 ${fmtDist(route.distanceM)}${Number.isFinite(route.durationS) && route.durationS > 0 ? ' · ⏱ '+fmtDur(route.durationS) : ''}</div>`;
         if (isValid && !routeSelectionLocked) card.onclick = () => setSelectedRoute(route.routeId);
         container.appendChild(card);
       });
     }
 
     // ── FORMAT HELPERS ────────────────────────────────
-    function fmtDist(m) { return m >= 1000 ? (m/1000).toFixed(1)+' km' : Math.round(m)+' m'; }
+    function fmtDist(m) { return m >= 1000 ? (m/1000).toFixed(1).replace('.', ',')+' km' : Math.round(m)+' m'; }
     function fmtDur(s)  { const min=Math.round(s/60); return min>=60 ? Math.floor(min/60)+' Std '+(min%60)+' Min' : min+' Min'; }
 
     function formatExistingRideTargetLabel(ride) {
@@ -6545,7 +6551,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
     }
 
     function addressCaption(value) {
-      return String(value || '').replace(/\p{L}/u,c=>c.toLocaleUpperCase('de-DE'));
+      return withoutCountry(value).replace(/\p{L}/u,c=>c.toLocaleUpperCase('de-DE'));
     }
     function showSuggestionLabel(main,sub,suggestion) {
       const title=String(getSuggestionLabel(suggestion)), address=String(getSuggestionAddress(suggestion));
@@ -9014,7 +9020,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
     function syncCancelAction(offered) {
       const trigger=el('cancelOffer'),dialog=el('cancelDialog');
       setPresentationHidden(el('cancelArea'),!offered);
-      trigger.disabled=!offered || !canAttemptRideAction('offer') || performance.now()<offerView.unlock;
+      setRideActionDisabled(trigger, !offered || !canAttemptRideAction('offer'), performance.now()<offerView.unlock);
       const state=cancelDialogState;
       if (!state || state.pending) return;
       if (!offered || !isCurrentAuthOperationGuard(state.guard) || state.client!==sb) {
@@ -9032,10 +9038,10 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
     function installCancelDialog() {
       const dialog=el('cancelDialog'),keep=el('keepRide'),yes=el('confirmCancel');
       function lockConfirmation(state) {
-        yes.disabled=true;
+        setRideActionDisabled(yes, false, true);
         state.unlock=performance.now()+650;
         setTimeout(()=>{
-          if (state===cancelDialogState && !state.pending && performance.now()>=state.unlock) yes.disabled=false;
+          if (state===cancelDialogState && !state.pending && performance.now()>=state.unlock) setRideActionDisabled(yes, false, false);
         },660);
       }
       el('cancelOffer').addEventListener('click',e=>{
@@ -9075,7 +9081,8 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
           return;
         }
         state.pending=true;
-        keep.disabled=yes.disabled=true;
+        keep.disabled=true;
+        setRideActionDisabled(yes, true, false);
         el('cancelStatus').textContent='Stornierung wird geprüft…';
         const token=beginActionHint('offer'),ui=beginRideActionUi('cancelOffer');
         let confirmed=false,review=false;
