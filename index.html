@@ -492,6 +492,7 @@
     #btnRoutePreview,
     #btnResetRouteSelection,
     #btnRideOffer,
+    #cancelOffer,
     #btnRideStart {
       min-height: 60px;
       padding: 10px 18px;
@@ -2207,13 +2208,14 @@ body .guide-invalid{
   text-align:left;align-items:flex-start;text-transform:none;
 }
 :is(#startSearchResults,#targetSearchResults) .target-search-result span {width:100%;text-align:left;text-transform:none}
-#cancelArea {margin:36px 0 12px;padding-top:16px;border-top:1px solid var(--panel-border);text-align:center}
-#cancelArea button {width:auto;min-height:44px;font-size:.9rem}
+#cancelArea {margin-top:16px;padding-top:16px;border-top:1px solid var(--status-border)}
+#cancelOffer,#confirmCancel {background:#bb2635;color:white;border-color:#bb2635}
+#cancelPeople:empty {display:none}
 #cancelDialog {width:min(90vw,390px);border:1px solid var(--panel-border);border-radius:16px;padding:20px;color:var(--fg);background:var(--panel-bg,#17202d)}
 body.theme-light #cancelDialog {background:white}
 #cancelDialog::backdrop {background:#0009}
 #cancelDialog h2 {font-size:1.15rem}
-#cancelDialog button {display:block;width:100%;margin-top:14px;min-height:48px}
+#cancelDialog button {display:block;width:100%;margin-top:14px;min-height:60px;font-size:16px}
 #cancelDialog #keepRide {font-weight:800}
 #tripNotice {order:4}
 #offerFocusFeedback {grid-column:1/-1}
@@ -2494,7 +2496,7 @@ body .guide-note{
                 <span class="driver-seats-price-status" id="driverSeatsPriceStatus" hidden>aktiv</span>
                 <label class="departure-field-label" for="plaetze">Sitzplätze</label>
                 <div class="seat-price-input-wrap">
-                  <input id="plaetze" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" />
+                  <input id="plaetze" type="text" inputmode="numeric" pattern="[1-8]" autocomplete="off" placeholder="0" />
                   <span class="driver-seats-price-active-text" id="driverSeatsActiveText" aria-hidden="true">aktiv</span>
                 </div>
               </div>
@@ -2586,6 +2588,11 @@ body .guide-note{
           <div class="driver-start-option driver-ride-action" hidden>
             <button id="btnPlanNewAfterExpired" class="btn-primary" type="button" hidden>Neue Fahrt planen</button>
           </div>
+          <div id="cancelArea" class="driver-start-option" hidden>
+            <div class="driver-start-option-title">Stornieren</div>
+            <button type="button" class="btn-danger" id="cancelOffer" disabled>Fahrt stornieren</button>
+            <p role="status" id="cancelNotice"></p>
+          </div>
         </section>
 
         <!-- AKTIVE FAHRT -->
@@ -2604,11 +2611,6 @@ body .guide-note{
           </div>
 
         </div>
-
-        <section id="cancelArea" hidden aria-label="Angebot verwalten">
-          <button type="button" class="btn-secondary" id="cancelOffer" disabled>Fahrt stornieren</button>
-          <p role="status" id="cancelNotice"></p>
-        </section>
 
         <details id="driverDiagnostics" class="driver-diagnostics">
           <summary>Maschinenraum</summary>
@@ -2716,8 +2718,8 @@ body .guide-note{
     <h2 id="cancelTitle">Willst du die Fahrt wirklich stornieren?</h2>
     <p id="cancelPeople"></p>
     <p id="cancelStatus" role="status"></p>
-    <button id="keepRide" type="button" class="btn-primary" autofocus>Abbrechen</button>
-    <button id="confirmCancel" type="button" class="btn-secondary">Ja, Fahrt stornieren</button>
+    <button id="keepRide" type="button" class="btn-success" autofocus>Abbrechen</button>
+    <button id="confirmCancel" type="button" class="btn-danger" disabled>Stornieren</button>
   </dialog>
   <!-- Lokale Keys: config.js wird nicht in Git eingecheckt -->
   <script src="config.js"></script>
@@ -3854,7 +3856,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       if (isNaN(zLat)||isNaN(zLng)) issues.push({ key: 'target', message: 'Bitte ein Ziel ueber Adresse oder Karte auswaehlen.' });
       if (zLat<-90||zLat>90) issues.push({ key: 'target', message: 'Lat muss zwischen -90 und 90 liegen.' });
       if (zLng<-180||zLng>180) issues.push({ key: 'target', message: 'Lng muss zwischen -180 und 180 liegen.' });
-      if (!Number.isSafeInteger(plaetze)||plaetze<1) issues.push({ key: 'seats', message: 'Sitzplätze: positive ganze Zahl.' });
+      if (!Number.isSafeInteger(plaetze) || plaetze < 1 || plaetze > 8) issues.push({ key:'seats', message:'1 bis 8 Sitzplätze' });
       if (!Number.isFinite(preis)) issues.push({ key: 'price', message: 'Preis: mindestens 1 Euro, maximal zwei Nachkommastellen.' });
       return issues;
     }
@@ -3914,6 +3916,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       if (!['idle', 'tracking', 'ride'].includes(appState)) return false;
       if (!authUser?.id || !hasWriteReadyProfile() || authV1Checking || cancelRideContext?.pending || rideActionUiBusy(busyOwner?.button?.id || null)) return false;
       if (driverRideFreshness.pending && !getCardConfirmedRide()) return false;
+      if (driverRideFreshness.unresolvedSeats && !activeRideId && action==='offer' && !pendingOfferKey()) return false;
       const status = getCardRideStatus();
       if (action === 'ride-end') return hasConfirmedRideStatus('aktiv');
       if (status === 'angeboten' && hasConfirmedRideStatus('angeboten')) return appState === 'idle' || appState === 'tracking';
@@ -3984,11 +3987,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
           ? 'Die ' + (key === 'start' ? 'Start' : 'Ziel') + 'koordinaten sind ungültig. Bitte wähle ' + label + ' erneut aus.'
           : 'Bitte wähle noch ' + label + ' aus.', present ? 'invalid' : 'selection-missing');
       };
-      const seatIssue = () => {
-        const value = (el('plaetze')?.value || '').trim();
-        add('seats', !value ? 'Sitzplatzanzahl' : /^0+$/.test(value)
-          ? 'Bitte wähle mindestens einen Sitzplatz.' : 'Bitte gib eine gültige positive ganze Sitzplatzanzahl ein.', !value ? 'missing-input' : 'sentence');
-      };
+      const seatIssue = () => add('seats', '1 bis 8 Sitzplätze', 'sentence');
       const priceIssue = () => {
         const value = (el('preis')?.value || '').trim();
         add('price', !value ? 'Preis pro Sitzplatz' : 'Bitte gib einen Preis von mindestens 1 Euro mit höchstens zwei Nachkommastellen ein.', !value ? 'missing-input' : 'sentence');
@@ -4185,6 +4184,10 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       shown.value = value;
     }
 
+    function withoutCountry(value) {
+      return String(value || '').trim().replace(/(?:^|,\s*)Deutschland\s*$/iu,'').trim();
+    }
+
     function readAddressParts(feature, suggestion = null) {
       const p = feature?.properties || {};
       const c = p.context || {};
@@ -4194,14 +4197,23 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       const number = text(a.address_number);
       const postcode = text(c.postcode?.name);
       const place = text(c.place?.name);
-      let line1 = street ? (number ? [street, number].join(' ') : text(a.name || p.address) || street) : text(a.name || p.address);
-      let line2 = [postcode, place].filter(Boolean).join(' ');
-      const full = text(p.full_address || suggestion?.full_address);
+      const full = withoutCountry(suggestion?.full_address) || withoutCountry(p.full_address);
       const pieces = full.split(',').map(x => x.trim()).filter(Boolean);
-      if (!line1) line1 = pieces[0] || '';
-      if (!line2) {
-        const locality = text(p.place_formatted || suggestion?.place_formatted).split(',').map(x => x.trim()).filter(Boolean);
-        line2 = locality[0] || pieces.slice(1).find(x => /\b\d{5}\b/.test(x)) || pieces[1] || '';
+      const locality = withoutCountry(p.place_formatted || suggestion?.place_formatted);
+      const type = suggestion?.feature_type || p.feature_type;
+      const poi = type === 'poi' ? text(suggestion?.name || p.name) : '';
+      const numbered = [a.name,p.address].map(text).find(value=>/\d/.test(value));
+      const fallback = street && number ? [street,number].join(' ') :
+        numbered || street || text(a.name || p.address);
+      let line1 = pieces.shift() || fallback || text(p.name || suggestion?.name);
+      let line2 = pieces.join(', ') || locality || [postcode, place].filter(Boolean).join(' ');
+      const same = (a,b) => a.localeCompare(b,'de-DE',{sensitivity:'accent'})===0;
+      if (line2 && same(line2,line1)) line2='';
+      if (poi && same(line1.slice(0,poi.length),poi) && /^(?:$|\s+[-–]\s)/.test(line1.slice(poi.length))) {
+        line1=poi+line1.slice(poi.length);
+      } else if (poi) {
+        line2 = [line1,line2].filter(Boolean).join(', ');
+        line1 = poi;
       }
       return { street, number, postcode, place, line1, line2 };
     }
@@ -4236,15 +4248,68 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       return lat !== null && lng !== null && isValidLatLng(lat, lng) ? lat.toFixed(6) + ',' + lng.toFixed(6) : null;
     }
 
+    // One tab, one confirmed ride. Never feed these captions back into routing or RPCs.
+    const rideCaptionSlot='eco:driver:ride-caption';
+    let memoryCaptions=null;
+    function captionLogin() {
+      const value=authUser?.last_sign_in_at;
+      if (typeof value!=='string') return null;
+      const match=/^([0-9]{4}-[0-9]{2}-[0-9]{2})T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]+)?(?:Z|[+-](?:(?:0[0-9]|1[0-3]):[0-5][0-9]|14:00))$/.exec(value);
+      if (!match || !Number.isFinite(Date.parse(value))) return null;
+      // Date.parse normalises e.g. 30 February. Round-trip the local calendar day separately.
+      const day=new Date(match[1]+'T00:00:00Z');
+      return Number.isFinite(day.getTime()) && day.toISOString().slice(0,10)===match[1] ? value : null;
+    }
+    function clearRideCaptions() {
+      memoryCaptions=null;
+      try { sessionStorage.removeItem(rideCaptionSlot); } catch (_) {}
+    }
+    function captionScope(ride) {
+      if (!ride?.id || !authUser?.id || ride.driver_user_id!==authUser.id) return '';
+      return JSON.stringify([authUser.id,captionLogin() || {documentGeneration:authGeneration},ride.id,
+        addressCoordinateKey(ride.start_lat,ride.start_lng),addressCoordinateKey(ride.ziel_lat,ride.ziel_lng)]);
+    }
+    function rememberRideCaptions(ride) {
+      const scope=captionScope(ride);
+      if (!scope || !ride.auth_operation_key || pendingOfferKey()!==ride.auth_operation_key) return;
+      const snapshot={scope};
+      for (const role of ['start','target']) {
+        const item=presentationAddresses[role];
+        const point=role==='start'?addressCoordinateKey(ride.start_lat,ride.start_lng)
+          :addressCoordinateKey(ride.ziel_lat,ride.ziel_lng);
+        if (!item || item.scope || item.coordinate!==point || !currentPresentationAddress(item)) return;
+        if (item.chosen && item.parts) snapshot[role]={line1:item.parts.line1,line2:item.parts.line2};
+      }
+      clearRideCaptions();
+      if (snapshot.start || snapshot.target) {
+        memoryCaptions=snapshot;
+        if (captionLogin()) {
+          try { sessionStorage.setItem(rideCaptionSlot,JSON.stringify(snapshot)); } catch (_) {}
+        }
+      }
+    }
+    function savedCaption(scope,role) {
+      if (!scope) return null;
+      try {
+        const entry=memoryCaptions || (captionLogin() && JSON.parse(sessionStorage.getItem(rideCaptionSlot)));
+        if (!entry) return null;
+        if (entry.scope!==scope) { clearRideCaptions(); return null; }
+        memoryCaptions=entry;
+        const item=entry[role];
+        return typeof item?.line1==='string' && typeof item.line2==='string' ? item : null;
+      } catch (_) { return null; }
+    }
+
     function currentPresentationAddress(binding) {
       return !!binding && presentationAddresses[binding.role] === binding
         && binding.epoch === presentationAddressEpoch && isCurrentAuthOperationGuard(binding.guard)
+        && binding.scope===captionScope(getCardConfirmedRide())
         && (binding.role === 'start' ? isCurrentStartSelectionGeneration(binding.generation) : isCurrentTargetSelectionGeneration(binding.generation));
     }
 
     function getPresentationAddress(role, lat, lng) {
       const binding = presentationAddresses[role];
-      if (!binding || binding.authGeneration !== authGeneration || binding.userId !== authUser?.id
+      if (!binding || binding.scope!==captionScope(getCardConfirmedRide()) || binding.authGeneration !== authGeneration || binding.userId !== authUser?.id
         || binding.coordinate !== addressCoordinateKey(lat, lng)) return '';
       return addressPartsText(binding.parts);
     }
@@ -4257,18 +4322,20 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
     function bindPresentationAddress(role, lng, lat, parts = null) {
       const coordinate = addressCoordinateKey(lat, lng);
       const old = presentationAddresses[role];
-      const retained = coordinate && old?.coordinate === coordinate && old.authGeneration === authGeneration
+      const scope=captionScope(getCardConfirmedRide());
+      const retained = coordinate && old?.scope===scope && old.coordinate === coordinate && old.authGeneration === authGeneration
         && old.userId === authUser?.id ? old.parts : null;
-      const selected = addressPartsText(parts) ? parts : retained;
+      const chosen=!!addressPartsText(parts);
+      const selected = chosen ? parts : savedCaption(scope,role) || retained;
       const generation = role === 'start' ? startSelectionGeneration : targetSelectionGeneration;
-      if (old && old.coordinate === coordinate && old.generation === generation && old.epoch === presentationAddressEpoch
-        && isCurrentAuthOperationGuard(old.guard) && (!parts || addressPartsText(parts) === addressPartsText(old.parts))) {
+      if (old && old.scope===scope && old.coordinate === coordinate && old.generation === generation && old.epoch === presentationAddressEpoch
+        && isCurrentAuthOperationGuard(old.guard) && (!chosen || old.chosen) && addressPartsText(selected)===addressPartsText(old.parts)) {
         syncPresentationAddressInput(role, old);
         return;
       }
       releasePresentationAddress(role);
       if (!coordinate || !authUser?.id) return;
-      const binding = { role, coordinate, parts: selected, guard: getAuthOperationGuard(), authGeneration,
+      const binding = { role, coordinate, scope, chosen:chosen || !!(retained && old.chosen), parts: selected, guard: getAuthOperationGuard(), authGeneration,
         userId: authUser.id, generation, epoch: presentationAddressEpoch, read: null };
       presentationAddresses[role] = binding;
       syncPresentationAddressInput(role, binding);
@@ -4555,6 +4622,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
     }
 
     async function clearAuthBoundState() {
+      if (authUser?.id) clearRideCaptions();
       ++actionHintRevision;
       activeActionHint = null;
       clearActionHintDisplay();
@@ -4830,6 +4898,8 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       if (resetBtn) resetBtn.disabled = !canResetRouteSelection();
     }
 
+    const rideSwitch = { key:null, until:0, timer:null };
+    function rideSwitchLocked() { return performance.now()<rideSwitch.until; }
     function updateStartRideButtonBeforeShortR3() {
       for (const id of ['btnRideOffer', 'btnRideStart', 'btnRideStop', 'cancelOffer']) {
         const button = el(id), owner = button && rideActionUiContexts.get(button);
@@ -4847,6 +4917,16 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       el('app')?.classList.toggle('confirmed-offer-feedback', hasOfferedRide && canAttemptRideAction('offer') && !driverRideFreshness.pending);
       el('app')?.classList.toggle('confirmed-active-gps-feedback', hasConfirmedRideStatus('aktiv') && isOwnRideStatusRow(getCardConfirmedRide(), activeRideId, authUser?.id) && canAttemptRideAction('ride-end') && !driverRideFreshness.pending && !isStartGpsLoading());
       const status = getCardRideStatus();
+      const key=JSON.stringify([status, activeRideId]);
+      if (key!==rideSwitch.key) {
+        if (rideSwitch.key!==null) {
+          rideSwitch.until=performance.now()+650;
+          offerView.unlock=Math.max(offerView.unlock,rideSwitch.until);
+          clearTimeout(rideSwitch.timer);
+          rideSwitch.timer=setTimeout(updateStartRideButton,660);
+        }
+        rideSwitch.key=key;
+      }
       for (const [id, visible] of [['btnRideOffer', status === 'entwurf'],
         ['btnRideStart', status === 'entwurf' || hasOfferedRide], ['btnRideStop', hasConfirmedRideStatus('aktiv')],
         ['btnPlanNewAfterExpired', status === RIDE_STATUS_EXPIRED]]) {
@@ -4854,13 +4934,13 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
         setPresentationHidden(button, !visible);
         setPresentationHidden(button?.closest?.('.driver-ride-action'), !visible);
       }
-      if (el('btnRideStop')) el('btnRideStop').disabled = !canAttemptRideAction('ride-end');
+      if (el('btnRideStop')) el('btnRideStop').disabled = rideSwitchLocked() || !canAttemptRideAction('ride-end');
       if (offerBtn) {
         offerBtn.disabled = hasOfferedRide || !canAttemptRideAction('offer') || !!offerView.checking;
         offerBtn.classList.toggle('btn-primary', !hasOfferedRide);
         offerBtn.classList.toggle('btn-danger', hasOfferedRide);
       }
-      if (startBtn) { startBtn.disabled = !hasOfferedRide || !canAttemptRideAction('ride-start'); if(!startBtn.dataset.hintActionBusy)startBtn.textContent=hasOfferedRide?'Fahrt starten':'Fahrt starten – zuerst anbieten'; }
+      if (startBtn) { startBtn.disabled = !hasOfferedRide || rideSwitchLocked() || performance.now()<offerView.unlock || !canAttemptRideAction('ride-start'); if(!startBtn.dataset.hintActionBusy)startBtn.textContent=hasOfferedRide?'Fahrt starten':'Fahrt starten – zuerst anbieten'; }
       syncStartMarkerDraggable();
       syncStartPointControlsUi();
       syncDestinationTargetControlsUi();
@@ -5230,7 +5310,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
         : getDraftTargetDisplay();
       const departureIso = ride?.departure_time || getDraftDepartureIsoForCard();
       const departureParts = formatDriverDepartureParts(departureIso);
-      const seatsValue = ride?.plaetze ?? (Number(el('plaetze')?.value)>0?el('plaetze').value:null);
+      const seatsValue = ride?.plaetze ?? getVisibleSeatCountValue();
       const priceValue = ride?.preis ?? (seatsPricePriceTouched?el('preis')?.value:null);
       // A routine refresh does not erase the previous successful read.
       // Keep the actual pending flags and action guards untouched.
@@ -6980,11 +7060,15 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
     }
 
     function getSuggestionLabel(suggestion) {
-      return suggestion?.name || suggestion?.place_formatted || suggestion?.full_address || suggestion?.address || 'Ort';
+      return suggestion?.name || withoutCountry(suggestion?.full_address || suggestion?.place_formatted || suggestion?.address) || 'Ort';
     }
 
     function getSuggestionAddress(suggestion) {
-      return suggestion?.full_address || suggestion?.place_formatted || suggestion?.address || '';
+      const text=withoutCountry(suggestion?.full_address || suggestion?.place_formatted || suggestion?.address);
+      const label=String(getSuggestionLabel(suggestion)).trim();
+      const first=text.split(',')[0].trim();
+      return first.localeCompare(label,'de-DE',{sensitivity:'accent'})===0
+        ? text.slice(text.indexOf(first)+first.length).replace(/^,\s*/,'') : text;
     }
 
     function renderTargetSearchResults(suggestions) {
@@ -7289,12 +7373,10 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
     }
 
     function parseSeatCountStrictValue(value, input = null) {
-      const raw = (value ?? '').toString().trim();
-      if (raw === '') return NaN;
+      if (typeof value!=='number' && typeof value!=='string') return NaN;
+      const raw = String(value);
       if (input?.validity && !input.validity.valid) return NaN;
-      if (!/^[1-9]\d*$/.test(raw)) return NaN;
-      const seats = Number(raw);
-      return Number.isSafeInteger(seats) && seats > 0 ? seats : NaN;
+      return /^[1-8]$/.test(raw) ? Number(raw) : NaN;
     }
 
     function getInputSelection(input) {
@@ -7302,18 +7384,6 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : length;
       const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : start;
       return { start, end };
-    }
-
-    function setInputValuePreservingCursor(input, nextValue) {
-      if (!input) return;
-      const oldValue = String(input.value ?? '');
-      const { start } = getInputSelection(input);
-      input.value = nextValue;
-      const removed = Math.max(0, oldValue.length - nextValue.length);
-      const nextPosition = Math.max(0, Math.min(nextValue.length, start - removed));
-      try {
-        input.setSelectionRange(nextPosition, nextPosition);
-      } catch (_) {}
     }
 
     function rememberSeatsPriceInputState(input) {
@@ -7365,10 +7435,6 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       } catch (_) {}
     }
 
-    function isSeatCountDraftValueAllowed(value) {
-      return /^\d*$/.test(String(value ?? ''));
-    }
-
     function isSeatPriceDraftValueAllowed(value) {
       const raw = String(value ?? '');
       // Editing may temporarily leave only the separator and cents.
@@ -7383,23 +7449,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
     }
 
     function isSeatsPriceBeforeInputAllowed(input, nextValue) {
-      if (input?.id === 'plaetze') return isSeatCountDraftValueAllowed(nextValue);
       if (input?.id === 'preis') return isSeatPriceDraftValueAllowed(nextValue);
-      return true;
-    }
-
-    function normalizeVisibleSeatCountInput(input) {
-      if (!input) return true;
-      const raw = String(input.value ?? '');
-      if (raw === '') return true;
-      if (!isSeatCountDraftValueAllowed(raw)) return false;
-      if (/^0+$/.test(raw)) {
-        setInputValuePreservingCursor(input, '0');
-        return true;
-      }
-      if (/^0+[1-9]\d*$/.test(raw)) {
-        setInputValuePreservingCursor(input, raw.replace(/^0+/, ''));
-      }
       return true;
     }
 
@@ -7490,7 +7540,9 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       syncPriceInputCompactWidth(priceInput);
       syncSeatsPriceInputSnapshots(seatsInput);
       syncSeatsPriceInputSnapshots(priceInput);
-      seatsInput?.closest('.seat-price-input-wrap')?.classList.toggle('field-active', seatsActive);
+      const seatBox = seatsInput.closest('.seat-price-input-wrap');
+      seatBox.classList.toggle('field-active', seatsActive);
+      driverFieldError('seat-count', seatBox, seatsInput.value !== '' && !seatsActive ? '1 bis 8 Sitzplätze' : '');
       priceInput?.closest('.seat-price-input-wrap')?.classList.toggle('field-active', priceActive);
       const blockStatus = el('driverSeatsPriceStatus');
       if (blockStatus) {
@@ -7664,7 +7716,8 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
       const number = v => typeof v === 'number' || (typeof v === 'string' && /^-?\d+(?:\.\d+)?$/.test(v));
       const valid = (lat,lng) => number(lat) && number(lng) && isValidLatLng(Number(lat),Number(lng));
       const price = number(row.preis) ? parseSeatPriceStrictValue(row.preis, {allowHistoricalZero:true}) : NaN;
-      return number(row.plaetze) && Number.isInteger(+row.plaetze) && +row.plaetze>=1 && +row.plaetze<=8 &&
+      return (typeof row.plaetze==='number' || typeof row.plaetze==='string') &&
+        Number.isFinite(parseSeatCountStrictValue(row.plaetze)) &&
         Number.isFinite(price) &&
         typeof row.departure_time==='string' &&
         /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(row.departure_time) &&
@@ -7742,6 +7795,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
     }
 
     function clearExpiredRideBindingForDraft() {
+      clearRideCaptions();
       activeRideId = null;
       publishOperationKey = null;
       existingActiveRide = null;
@@ -7893,21 +7947,26 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
         if (data && (!completeOwnRide(data, context.guard.userId, pendingKey || priorKey) ||
             (expected && (data.id!==expected.id || data.auth_operation_key!==expected.auth_operation_key ||
               data.status!==expected.status)))) {
+          // Retain the last confirmed binding. Do not publish over an unresolved own ride on reload.
+          if (!Number.isFinite(parseSeatCountStrictValue(data.plaetze))) driverRideFreshness.unresolvedSeats=true;
           markDriverDataStale('Eigene Fahrt noch nicht vollständig bestätigt.', 'rides');
           updateStartRideButton();
           return null;
         }
         if (data) {
           clearedExpiredRideIds.delete(getRideIdString(data));
+          if (pendingKey) rememberRideCaptions(data);
           applyConfirmedPlanning(data);
           if (pendingKey) forgetPendingOffer(context.guard.userId,pendingKey);
         } else {
+          clearRideCaptions();
           existingActiveRide = null;
           activeRideId = null;
           rideTrackingRecovery.data.conflict = '';
         }
         syncRideTrackingRecoveryBinding();
         clearStaleRideTracking();
+        driverRideFreshness.unresolvedSeats=false;
         markDriverDataSync('Fahrtstatus geladen', 'rides');
         markDriverDataSync('Fahrtstatus bestätigt', 'status');
         renderExistingActiveRideHint();
@@ -8005,6 +8064,7 @@ function updateStartRideButton(){updateStartRideButtonBeforeShortR3();paintOffer
           if (payload?.eventType === 'DELETE' && ride?.id && String(ride.id) === String(activeRideId)
             && !hasUnconfirmedCancellation(ride.id) && !hasPendingRideEnd() && !hasProtectedRideStart()) {
             ++driverRideLoadSequence;
+            clearRideCaptions();
             activeRideId = null;
             existingActiveRide = null;
             clearStaleRideTracking();
@@ -8737,7 +8797,6 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
     function handleSeatsPriceInputChange(event) {
       const input = event?.target;
       let accepted = true;
-      if (input?.id === 'plaetze') accepted = normalizeVisibleSeatCountInput(input);
       if (input?.id === 'preis' && (event?.type === 'input' || event?.type === 'change')) {
         accepted = isSeatPriceDraftValueAllowed(input.value);
         if (accepted) seatsPricePriceTouched = input.value !== '';
@@ -8878,6 +8937,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
         await reconcileOffer(operationKey,guard);
         return null;
       }
+      if (!isExpiredRide(publishedRide)) rememberRideCaptions(publishedRide);
       forgetPendingOffer(guard.userId,operationKey);
       if (isExpiredRide(publishedRide)) {
         applyExpiredRideState(publishedRide, 'publish-returned-expired', actionHintToken);
@@ -8893,6 +8953,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
     }
 
     function resetPlanningAfterConfirmedCancellation() {
+      clearRideCaptions();
       invalidatePresentationAddresses();
       // Existing local data resets first; no identity/live-GPS/extra-option reset.
       clearPlannedStartLocal(true);
@@ -8928,7 +8989,9 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
     }
     function confirmedCount(rows) {
       const ids=new Set(rows.map(r=>r.mitfahrer_id).filter(Boolean));
-      return ids.size===rows.length ? 'Bestätigte Personen: '+ids.size+'.'
+      if (!rows.length) return '';
+      return ids.size===rows.length ? (ids.size===1 ? '1 bestätigter Mitfahrer ist betroffen.' :
+        ids.size+' bestätigte Mitfahrer sind betroffen.')
         : 'Angenommene Anfragen: '+rows.length+'.';
     }
     function cancellationFacts() {
@@ -8938,7 +9001,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       const inconsistent=protocolCurrent(tripProtocol.key) && (tripProtocol.error || v3View.error ||
         related.some(r=>!rows.some(q=>q.id===r.request_id)) ||
         protocolRows().some(r=>r.request_status!=='angenommen' && rows.some(q=>q.id===r.request_id)));
-      const known=!!fresh.syncedAt && !fresh.reason && !rideRequestsFetchError && !inconsistent &&
+      const known=!!fresh.syncedAt && !fresh.pending && !fresh.reason && !rideRequestsFetchError && !inconsistent &&
         !driverDataStaleReason && navigator.onLine && Date.now()-fresh.syncedAt.getTime()<60000;
 
       const text=!known?'Die Zahl der bestätigten Mitfahrer ist derzeit nicht verlässlich verfügbar.':
@@ -8968,6 +9031,13 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
 
     function installCancelDialog() {
       const dialog=el('cancelDialog'),keep=el('keepRide'),yes=el('confirmCancel');
+      function lockConfirmation(state) {
+        yes.disabled=true;
+        state.unlock=performance.now()+650;
+        setTimeout(()=>{
+          if (state===cancelDialogState && !state.pending && performance.now()>=state.unlock) yes.disabled=false;
+        },660);
+      }
       el('cancelOffer').addEventListener('click',e=>{
         if (assignmentBusy()) {
           el('cancelNotice').textContent='Anfragen werden noch verarbeitet. Bitte danach erneut prüfen.';
@@ -8982,8 +9052,9 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
         el('cancelNotice').textContent='';
         el('cancelStatus').textContent='';
         keep.disabled=false;
-        yes.disabled=false;
+        yes.disabled=true;
         dialog.showModal();
+        lockConfirmation(cancelDialogState);
         keep.focus({preventScroll:true});
       });
       const dismiss=()=>{
@@ -8995,7 +9066,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
       yes.addEventListener('click',async e=>{
         const state=cancelDialogState;
-        if (!e.isTrusted || !dialog.open || !state || state.pending || yes.disabled) return;
+        if (!e.isTrusted || !dialog.open || !state || state.pending || yes.disabled || performance.now()<state.unlock) return;
         syncCancelAction(hasConfirmedRideStatus('angeboten'));
         if (state!==cancelDialogState) return;
         if (assignmentBusy() || document.hidden || !document.hasFocus() || !navigator.onLine ||
@@ -9040,7 +9111,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
             state.pending=false;
             keep.disabled=false;
             keep.focus({preventScroll:true});
-            setTimeout(()=>{if (state===cancelDialogState && !state.pending) yes.disabled=false;},660);
+            lockConfirmation(state);
           } else if (cancelDialogState===state) {
             cancelDialogState=null;
             dialog.close();
@@ -9052,6 +9123,34 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
         }
       });
     }
+    function guardRidePress(button,dialogAction=false) {
+      let press=null;
+      const snapshot=()=>dialogAction ? cancelDialogState : rideSwitch.key;
+      const locked=()=>button.disabled || rideSwitchLocked() ||
+        (dialogAction ? !cancelDialogState || performance.now()<cancelDialogState.unlock
+          : button.id!=='btnRideStop' && performance.now()<offerView.unlock);
+      const begin=e=>{
+        press=e.isTrusted && !locked() && snapshot();
+      };
+      button.addEventListener('pointerdown',e=>{
+        if(e.isPrimary && e.button===0) begin(e); else press=false;
+      });
+      button.addEventListener('keydown',e=>{
+        if (['Enter',' '].includes(e.key)) { if (!e.repeat) begin(e); else e.preventDefault(); }
+      });
+      const drop=()=>{press=false;};
+      button.addEventListener('pointercancel',drop);
+      button.addEventListener('contextmenu',drop);
+      button.addEventListener('click',e=>{
+        const started=press;
+        press=null;
+        if (!e.isTrusted || locked() || (started!==snapshot() && (e.detail!==0 || started!==null))) {
+          e.preventDefault(); e.stopImmediatePropagation();
+        }
+      },true);
+    }
+    for (const id of ['btnRideStart','btnRideStop','cancelOffer','confirmCancel'])
+      guardRidePress(el(id),id==='confirmCancel');
     installCancelDialog();
 
     async function cancelOfferedRide(actionHintToken = beginActionHint('offer'), uiContext = null) {
@@ -9158,7 +9257,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       }
       const uiContext = beginRideActionUi('btnRideOffer');
       btn.disabled = true;
-      btn.firstElementChild.textContent = intent.verify ? 'Prüfe Status…' : 'Biete an…';
+      btn.firstElementChild.textContent = intent.verify ? 'Prüfe Status…' : 'Wird angeboten…';
       btn.lastElementChild.hidden = true;
       hideHint({ scope: 'offer', token: actionHintToken });
       clearDriverError('offer');
@@ -9946,6 +10045,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
         if (finishedRide && String(finishedRide.id) === String(rideId) && finishedRide.status === 'abgeschlossen') actionHintToken.phase = 'confirmed';
         for (const kind of ['end', 'position', 'read', 'send']) resolveTrackingRecoveryError(kind, actionHintToken);
         stopGpsSession();
+        clearRideCaptions();
         activeRideId = null;
         bumpRideOperationGeneration();
         uiContext.guard = getAuthOperationGuard();
@@ -10024,8 +10124,8 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
     // ── BUTTONS ───────────────────────────────────────
     el('btnWake').addEventListener('click',  toggleWakeLock);
     el('btnWake2').addEventListener('click', toggleWakeLock);
-    el('btnRideStart').addEventListener('click', startRide);
-    el('btnRideStop').addEventListener('click',  () => endRide());
+    el('btnRideStart').addEventListener('click', () => { if (!rideSwitchLocked() && performance.now()>=offerView.unlock) startRide(); });
+    el('btnRideStop').addEventListener('click', () => { if (!rideSwitchLocked()) endRide(); });
     el('btnResetRouteSelection')?.addEventListener('click', resetRouteSelectionOnly);
     el('btnDebugIdle').addEventListener('click', () => setDebugPanelOpen(!debugPanelOpen));
     el('btnDebugTracking').addEventListener('click', () => setDebugPanelOpen(!debugPanelOpen));
