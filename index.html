@@ -2218,7 +2218,7 @@ body.theme-light #cancelDialog {background:white}
 #cancelDialog button {display:block;width:100%;margin-top:14px;min-height:60px;font-size:16px}
 #cancelDialog #keepRide {font-weight:800}
 #tripNotice {order:4}
-#offerFocusFeedback {grid-column:1/-1}
+#offerFocusFeedback,#offerShortNotice {grid-column:1/-1}
 #cancelArea[hidden],#tripProtocol[hidden],#personalRideCard [hidden],#rideSection .driver-ride-action[hidden],
 #offerFocusFeedback:empty,#tripNotice:empty,#cancelStatus:empty,#cancelNotice:empty,#personalRideCard p:empty,.driver-ride-meta:has(>span:only-child[hidden]),
 #personalRideSync:empty,#personalRideRequests:empty,#rideSection>.show-idle:has(>.request-inbox[hidden]),
@@ -2562,6 +2562,7 @@ body .guide-note{
           <div class="driver-start-option driver-ride-action">
             <div class="driver-start-option-title" style="text-align:left">Anbieten</div>
             <button id="btnRideOffer" class="btn-primary" type="button" disabled><span>Fahrt anbieten</span><small hidden>Ich halte meine Fahrtzusage ein</small></button><p id="offerFocusFeedback" role="status"></p>
+            <p id="offerShortNotice" role="status" hidden>Kurzfristige Fahrten sind derzeit noch nicht verfügbar. Bitte wähle eine spätere Abfahrtszeit.</p>
           </div>
 
           <!-- Vorhandene Anfrageanzeigen: Renderer und Zustandsklassen bleiben erhalten. -->
@@ -3068,6 +3069,10 @@ function setRideActionDisabled(button, blocked, tapLock) {
   button.toggleAttribute('data-tap-lock', !blocked && !!tapLock);
 }
 
+// New offers only; cancellation, recovery and existing rides stay available.
+const NEW_SHORT_OFFERS_ENABLED=false;
+function offerShortPaused(mode){return !NEW_SHORT_OFFERS_ENABLED&&mode==='short';}
+
 function paintOfferAction(alreadyReset=false) {
   const b=el('btnRideOffer');
   if (!b || b.dataset.hintActionBusy) return;
@@ -3105,18 +3110,20 @@ function paintOfferAction(alreadyReset=false) {
   }
   if (b.firstElementChild.textContent!==label) b.firstElementChild.textContent=label;
   const note=b.lastElementChild;
-  const hideNote=mode!=='short'||!!offerView.checking;
+  const paused=offerShortPaused(mode);
+  el('offerShortNotice').hidden=!paused;
+  const hideNote=paused||mode!=='short'||!!offerView.checking;
   if (note.hidden!==hideNote) note.hidden=hideNote;
   syncCancelAction(cancel);
   if (cancel) {
     el('offerFocusFeedback').textContent='';
     setRideActionDisabled(el('btnRideStart'), !canAttemptRideAction('ride-start'), performance.now()<offerView.unlock);
   }
-  setRideActionDisabled(b, cancel || !canAttemptRideAction('offer') || !!offerView.checking ||
+  setRideActionDisabled(b, paused || cancel || !canAttemptRideAction('offer') || !!offerView.checking ||
     (mode==='waiting' && !offerView.failed), performance.now()<offerView.unlock);
   const previous=offerView.draft?.previousMode || old?.mode;
   if (q) delete q.draft.previousMode;
-  if (q && previous && previous!==q.mode) {
+  if (q && !paused && previous && previous!==q.mode) {
     showHint(q.mode==='short'
       ? 'Dein Angebot ist jetzt kurzfristig. Bitte bestätige deine Fahrtzusage.'
       : 'Dein Angebot ist jetzt regulär. Bitte tippe erneut auf Fahrt anbieten.',
@@ -3146,7 +3153,7 @@ function finishOfferCheck(check) {
     driverFieldError('offer',el('btnRideOffer'),'Prüfung nicht abgeschlossen. Bitte erneut anbieten.');
     return;
   }
-  if (response.mode!==intent.mode || intent.generation!==offerView.generation ||
+  if (offerShortPaused(response.mode) || response.mode!==intent.mode || intent.generation!==offerView.generation ||
       !offerSnapshot() || pendingOfferKey() || activeRideId) return;
   void offerRide({...intent,quote:response});
   // Also cover an immediate, definitive rejection of the write.
@@ -4942,7 +4949,7 @@ document.addEventListener('DOMContentLoaded',checkinInstall);
       }
       if (el('btnRideStop')) setRideActionDisabled(el('btnRideStop'), !canAttemptRideAction('ride-end'), rideSwitchLocked());
       if (offerBtn) {
-        setRideActionDisabled(offerBtn, hasOfferedRide || !canAttemptRideAction('offer') || !!offerView.checking, performance.now()<offerView.unlock);
+        setRideActionDisabled(offerBtn, offerShortPaused(offerView.display?.mode) || hasOfferedRide || !canAttemptRideAction('offer') || !!offerView.checking, performance.now()<offerView.unlock);
         offerBtn.classList.toggle('btn-primary', !hasOfferedRide);
         offerBtn.classList.toggle('btn-danger', hasOfferedRide);
       }
@@ -8898,7 +8905,7 @@ async function updateRequestDecision(id,status){return shortDecision(id,status);
       const ride = buildRidePayload('angeboten');
       const route = availableRoutes.find(r=>r.routeId===selectedRouteId);
       const q = intent.quote;
-      if (!q || !route || activeRideId || pendingOfferKey() || publishOperationKey ||
+      if (!q || offerShortPaused(q.mode) || !route || activeRideId || pendingOfferKey() || publishOperationKey ||
           !canAttemptRideAction('offer',uiContext) || shortUi.pending || tripProtocol.commandSlot ||
           !protocolCurrent(intent.context) || intent.client!==sb || intent.revision!==offerView.revision ||
           intent.generation!==offerView.generation || !quoteFresh(q) ||
